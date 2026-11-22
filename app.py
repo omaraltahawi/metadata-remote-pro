@@ -678,7 +678,7 @@ def create_custom_field():
     try:
         if apply_to_folder:
             # Batch processing
-            folder_path = os.path.dirname(os.path.join(MUSIC_DIR, filepath))
+            folder_path = os.path.dirname(validate_path(os.path.join(MUSIC_DIR, filepath)))
             results = {
                 'status': 'success', 
                 'filesCreated': 0, 
@@ -855,7 +855,10 @@ def apply_art_to_folder():
         return jsonify({'error': 'No album art provided'}), 400
     
     # Get list of audio files
-    abs_folder_path = validate_path(os.path.join(MUSIC_DIR, folder_path) if folder_path else MUSIC_DIR)
+    try:
+        abs_folder_path = validate_path(os.path.join(MUSIC_DIR, folder_path) if folder_path else MUSIC_DIR)
+    except ValueError:
+        return jsonify({'error': 'Invalid path'}), 403
     audio_files = []
     for filename in os.listdir(abs_folder_path):
         file_path = os.path.join(abs_folder_path, filename)
@@ -895,8 +898,11 @@ def apply_field_to_folder():
     file_changes = []
     files_to_create = []
     create_values = {}
-    abs_folder_path = validate_path(os.path.join(MUSIC_DIR, folder_path) if folder_path else MUSIC_DIR)
-    
+    try:
+        abs_folder_path = validate_path(os.path.join(MUSIC_DIR, folder_path) if folder_path else MUSIC_DIR)
+    except ValueError:
+        return jsonify({'error': 'Invalid path'}), 403
+
     for filename in os.listdir(abs_folder_path):
         file_path = os.path.join(abs_folder_path, filename)
         if os.path.isfile(file_path) and filename.lower().endswith(AUDIO_EXTENSIONS):

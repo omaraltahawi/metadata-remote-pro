@@ -8,7 +8,7 @@ Metadata Remote (mdrm) is a web-based audio tag editor for headless servers. It 
 
 ## Commands
 
-There is no test suite, linter or JS build. Upstream relies on manual testing (see the checklist in `CONTRIBUTING.md`).
+There is no linter or JS build. The only automated tests are the path-safety tests in `tests/` (stdlib `unittest`, run with `python -m unittest discover tests`). Everything else is tested by hand (see the checklist in `CONTRIBUTING.md`).
 
 ```bash
 # Local setup. CONTRIBUTING.md says `pip install flask`, which is not enough: you need mutagen and Pillow.
@@ -38,7 +38,7 @@ CI (`.github/workflows/docker-publish.yml`) only builds and pushes multi-arch im
 
 `app.py` contains every route. It's one large module with no blueprints, and most routes carry inline business logic (batch categorization, history recording, undo/redo dispatch). `core/` holds the helpers.
 
-**Request path handling.** Each route joins the client's relative path onto `MUSIC_DIR`, then calls `core.file_utils.validate_path()`, which raises `ValueError` if the result falls outside `MUSIC_DIR`. Routes catch that and return 403. Every new route that takes a path must do the same. The frontend always sends paths relative to `MUSIC_DIR`. The backend stores and reports absolute paths internally, including in history.
+**Request path handling.** Each route joins the client's relative path onto `MUSIC_DIR`, then calls `core.file_utils.validate_path()`, which raises `ValueError` if the result falls outside `MUSIC_DIR`. Routes catch that and return 403. Every new route that takes a path must do the same, including when it derives a folder from a file path, and should get a case in `tests/test_paths.py`. The frontend always sends paths relative to `MUSIC_DIR`. The backend stores and reports absolute paths internally, including in history.
 
 **Metadata layer.** `core/metadata/mutagen_handler.py` (the `mutagen_handler` singleton) is the real format abstraction. Everything else calls into it:
 - `tag_mappings` maps the 9 semantic "standard" fields (`title, artist, album, albumartist, date, genre, composer, track, disc`) to each format's native key. Examples: ID3 `TIT2`, Vorbis `TITLE` (FLAC is lowercased), MP4 `©nam`, ASF `WM/AlbumTitle`, APEv2 `Title`.
@@ -56,7 +56,7 @@ CI (`.github/workflows/docker-publish.yml`) only builds and pushes multi-arch im
 
 **History** (`core/history.py`, the global `history`). It's an in-memory list of `HistoryAction` objects capped at `MAX_HISTORY_ITEMS=1000`. Album-art snapshots are stored as files in a `tempfile.mkdtemp` directory, and the history keeps their paths. Undo and redo work on any action independently, not as a stack. Each action has an `is_undone` flag, and `/history/<id>/undo|redo` in `app.py` dispatches on `ActionType` with one branch per type. A new kind of edit needs all of these: a new `ActionType`, a `create_*_action` helper, and both an undo branch and a redo branch. Renames rewrite file references in history through `update_file_references()`.
 
-**This state forces a single worker.** History, the inference cache and the MusicBrainz rate limiter all live in process memory. That's why `gunicorn_config.py` sets `workers = 1`, and adding workers would break undo/redo. Everything is lost when the process restarts.
+**This state forces a single worker.** History, the inference cache and the MusicBrainz rate limiter all live in process memory. That's why `gunicorn_config.py` sets `workers = 1`, and adding workers would break undo/redo. For the same reason, don't set gunicorn's `max_requests`: recycling the worker wipes this state. Everything is lost when the process restarts.
 
 **Inference** (`core/inference.py`). The engine runs local heuristics over the filename, folder and sibling files, then decides whether to query MusicBrainz. Queries are rate-limited to 1 request/s, use urllib, and are cached for an hour. It then merges and dedupes candidates and scores them against per-field thresholds from `config.FIELD_THRESHOLDS`. The `/infer` route returns the top 5. `_infer_composer` exists but isn't in the `_perform_local_inference` dispatch map, so composer suggestions come only from MusicBrainz. `folder_parts` comes from `path.parent.name.split('/')`, which always yields a single element.
 

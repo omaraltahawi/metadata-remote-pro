@@ -31,10 +31,7 @@ worker_class = 'sync'
 worker_connections = 1000
 timeout = 120  # 2 minutes for long batch operations
 keepalive = 5
-
-# Restart workers after this many requests, with some variability
-max_requests = 1000
-max_requests_jitter = 100
+# No max_requests: recycling the worker would wipe the in-memory undo history
 
 # Logging
 accesslog = '-'  # Log to stdout

@@ -27,7 +27,9 @@ from config import MUSIC_DIR, OWNER_UID, OWNER_GID, FORMAT_METADATA_CONFIG, logg
 def validate_path(filepath):
     """Validate that a path is within MUSIC_DIR"""
     abs_path = os.path.abspath(filepath)
-    if not abs_path.startswith(os.path.abspath(MUSIC_DIR)):
+    root = os.path.abspath(MUSIC_DIR)
+    # commonpath compares whole path parts, so /music2 is not inside /music
+    if os.path.commonpath([abs_path, root]) != root:
         raise ValueError("Invalid path")
     return abs_path
 
