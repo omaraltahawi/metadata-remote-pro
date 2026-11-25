@@ -149,9 +149,9 @@
          */
         filterTreeItems(items, filterText) {
             if (!filterText) return items;
-            const lower = filterText.toLowerCase();
-            return items.filter(item => 
-                item.name.toLowerCase().includes(lower)
+            const needle = UIUtils.normalizeForSearch(filterText);
+            return items.filter(item =>
+                UIUtils.normalizeForSearch(item.name).includes(needle)
             );
         },
         

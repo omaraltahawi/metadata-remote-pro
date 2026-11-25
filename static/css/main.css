@@ -2208,6 +2208,13 @@ input[type="text"] {
     width: 100%;
 }
 
+/* Arabic/Hebrew values: take direction and alignment from the text itself; filenames stay left-to-right */
+.metadata input[type="text"]:not(#filename-input),
+.field-edit-textarea {
+    unicode-bidi: plaintext;
+    text-align: start;
+}
+
 input[type="text"]:focus {
     outline: 1px solid var(--accent-primary);
     outline-offset: -2px;

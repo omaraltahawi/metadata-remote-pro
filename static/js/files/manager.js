@@ -298,12 +298,12 @@
             }
             
             // Apply filter
-            const filterValue = State.filesFilter.toLowerCase().trim();
+            const filterValue = UIUtils.normalizeForSearch(State.filesFilter).trim();
             let filteredFiles = State.currentFiles;
             
             if (filterValue.length > 0) {
                 filteredFiles = State.currentFiles.filter(file => 
-                    file.name.toLowerCase().includes(filterValue)
+                    UIUtils.normalizeForSearch(file.name).includes(filterValue)
                 );
             }
             

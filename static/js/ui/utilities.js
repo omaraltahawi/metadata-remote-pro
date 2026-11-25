@@ -149,6 +149,21 @@
             }
             
             return badgeHtml;
+        },
+
+        /**
+         * Normalize text for filter matching, so "الف" finds "ألف".
+         * Same rules as Lucene's Arabic normalizer: alef forms → ا, ى → ي, ة → ه,
+         * and diacritics (tashkeel) and tatweel removed.
+         * @param {string} text - Text to normalize
+         * @returns {string} Normalized, lowercased text
+         */
+        normalizeForSearch(text) {
+            return text.toLowerCase()
+                .replace(/[ً-ٰٟـ]/g, '')
+                .replace(/[آأإٱ]/g, 'ا')
+                .replace(/ى/g, 'ي')
+                .replace(/ة/g, 'ه');
         }
     };
 })();

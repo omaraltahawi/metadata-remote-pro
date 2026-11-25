@@ -8,7 +8,7 @@ Metadata Remote (mdrm) is a web-based audio tag editor for headless servers. It 
 
 ## Commands
 
-There is no linter or JS build. The only automated tests are the path-safety tests in `tests/` (stdlib `unittest`, run with `python -m unittest discover tests`). Everything else is tested by hand (see the checklist in `CONTRIBUTING.md`).
+There is no linter or JS build. The few automated tests live in `tests/`: the Python path-safety tests (stdlib `unittest`, run with `python -m unittest discover tests`) and a JS test of the filters' Arabic matching (`node --test` from the repo root, no npm install needed). Everything else is tested by hand (see the checklist in `CONTRIBUTING.md`).
 
 ```bash
 # Local setup. CONTRIBUTING.md says `pip install flask`, which is not enough: you need mutagen and Pillow.
@@ -80,7 +80,8 @@ There are no modules, bundler or framework. `templates/index.html` loads about 2
   4. `field-edit-modal.js` holds a capture-phase listener that swallows keys while the modal is open.
 
   The router's pane detection looks for `#folders-list` and `#files-list`, which don't exist, so it falls back to `State.focusedPane`. Keep `focusedPane` accurate.
-- `navigation/tree.js` and `files/manager.js` each manage their own filter and sort controls. `ui/filter-sort.js`, `contexts/header-navigation.js` and `contexts/form-navigation.js` are dead or stub code: FilterSort is never initialized and refers to state that doesn't exist.
+- `navigation/tree.js` and `files/manager.js` each manage their own filter and sort controls. Both filters compare text through `UIUtils.normalizeForSearch()`, so Arabic spelling variants match (`الف` finds `ألف`). Any new filter should use it too.
+- Metadata inputs and the long-text modal use `unicode-bidi: plaintext` in `main.css`, so Arabic and Hebrew values take their direction from the text. The rename box (`#filename-input`) is deliberately excluded so filenames stay left-to-right. `ui/filter-sort.js`, `contexts/header-navigation.js` and `contexts/form-navigation.js` are dead or stub code: FilterSort is never initialized and refers to state that doesn't exist.
 - Error toasts use `alert()`. `UIUtils.showStatus` writes to `#status`, which CSS hides with `display: none !important`.
 - Theming is done with CSS variables in `static/css/main.css` (`:root` for dark, `:root[data-theme="light"]` for light). The choice persists in `sessionStorage`. Alt+T toggles it.
 - `static/js/architecture-README.md` is out of date. It describes 12 modules and a 300 ms debounce, while folder selection now debounces at 150 ms and file selection at 300 ms.
