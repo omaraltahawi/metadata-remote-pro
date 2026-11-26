@@ -2210,6 +2210,7 @@ input[type="text"] {
 
 /* Arabic/Hebrew values: take direction and alignment from the text itself; filenames stay left-to-right */
 .metadata input[type="text"]:not(#filename-input),
+.folder-rule-panel input,
 .field-edit-textarea {
     unicode-bidi: plaintext;
     text-align: start;
@@ -4020,4 +4021,54 @@ button:focus:not(:active):not(.processing):not(.success):not(.error):not(.warnin
 /* Adjust buttons section spacing */
 .buttons {
     margin-top: 1rem;
+}
+
+/* Folder rule panel (📌 in the files header) */
+.folder-rule-panel {
+    display: none;
+    padding: 10px 12px;
+    background: var(--bg-secondary);
+    border-bottom: 1px solid var(--border-color);
+    flex-shrink: 0;
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+
+.folder-rule-panel.active {
+    display: grid;
+    gap: 6px;
+}
+
+.folder-rule-panel label {
+    display: grid;
+    grid-template-columns: 6.5rem 1fr;
+    align-items: center;
+}
+
+/* Buttons reuse .new-field-actions styles; Save stretches so its status message fits */
+.folder-rule-actions {
+    margin-top: 4px;
+}
+
+#folder-rule-save {
+    flex: 1;
+}
+
+.folder-rule-hint {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+/* Folders with a rule */
+.tree-item-content.has-rule::after {
+    content: '📌';
+    margin-left: 0.4rem;
+    font-size: 0.75em;
+}
+
+/* Duration, sample rate, etc. under the filename */
+.audio-info {
+    margin: -0.5rem 0 1rem;
+    font-size: 0.85rem;
+    color: var(--text-muted);
 }

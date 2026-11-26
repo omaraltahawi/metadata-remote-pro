@@ -49,6 +49,8 @@ Multi-architecture Docker images available for x86_64, ARM64, and ARMv7.
 - **Direct editing** - Rename files and folders without leaving the interface
 - **Format support** - MP3, FLAC, OGG, OPUS, M4A, M4B, WMA, WAV, and WavPack
 - **Album art control** - Upload, preview, delete, and bulk apply artwork with automatic corruption repair
+- **Folder rules** - Give a folder fixed album, artist, genre or year values, and every file in it (including files you copy in later) gets them automatically
+- **Audio info** - Duration, sample rate, bit depth, channels, bitrate and size for every file
 - **Editing history** - Full undo/redo for up to 1000 operations, including bulk changes
 
 ### Keyboard-First Design
@@ -121,6 +123,14 @@ When you click on an empty metadata field, Metadata Remote will:
 - **Apply to Folder**: Apply any field value to all files in the folder
 - **Album Art**: Upload once, apply to entire album folders
 - **Smart workflow**: Navigate → Edit → Apply to folder
+
+### Folder Rules
+- **Set a rule**: Open a folder and click 📌 in the Files header. Fill in any of Album, Album artist, Artist, Genre and Year, then save
+- **Automatic**: Files already in the folder are tagged right away. Files copied in later are tagged within about a minute (a file is left alone until it has stopped changing for 30 seconds)
+- **The rule wins**: Edits to those fields in that folder are changed back. Empty a box to stop the rule from touching that field
+- **Remove a rule**: Empty every box and save
+- **Undo**: Every automatic change appears in the editing history
+- **Where it's stored**: In a hidden `.metadata-remote-rule.json` file inside the folder, so the rule moves with the folder. Folders with a rule show 📌 in the folder tree
 
 ### Album Art Management
 - **Upload**: Click "Upload Image" to add new art

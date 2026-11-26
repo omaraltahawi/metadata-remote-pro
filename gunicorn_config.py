@@ -58,6 +58,11 @@ sendfile = True  # Use sendfile() for better file streaming performance
 preload_app = False  # Don't preload app to avoid issues with file handles/subprocesses
 
 # Server hooks for graceful shutdown
+def post_worker_init(worker):
+    """Start the folder-rule scanner in the (single) worker, next to the app it shares state with."""
+    from core import folder_rules
+    folder_rules.start_scanner()
+
 def worker_int(worker):
     """Called just after a worker exited on SIGINT or SIGQUIT."""
     worker.log.info("Worker received INT or QUIT signal")

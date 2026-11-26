@@ -119,6 +119,17 @@ window.MetadataRemote.API = {
         });
     },
     
+    async saveFolderRule(folderPath, fields) {
+        return this.call('/folder-rule', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                folderPath: folderPath,
+                fields: fields
+            })
+        });
+    },
+
     // Inference operations
     async inferField(filepath, field) {
         return this.call(`/infer/${encodeURIComponent(filepath)}/${field}`);

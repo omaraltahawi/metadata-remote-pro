@@ -165,6 +165,7 @@
                 
                 const data = await API.loadTree();
                 State.treeData[''] = data.items;
+                State.rootHasAudio = !!data.hasAudio;
                 this.buildTreeFromData();
                 this.updateSortUI(); // Initialize sort UI
             } catch (err) {
@@ -185,7 +186,11 @@
             // Apply filtering first
             const filteredItems = this.filterTreeItems(State.treeData[''] || [], State.foldersFilter);
             const sortedItems = this.sortItems(filteredItems);
-            
+
+            if (State.rootHasAudio && !State.foldersFilter) {
+                tree.appendChild(this.createRootItem());
+            }
+
             let folderCount = 0;
             sortedItems.forEach(item => {
                 if (item.type === 'folder') {
@@ -269,6 +274,58 @@
         },
 
         /**
+         * Create the "/" entry for audio files sitting directly in the music folder.
+         * It has no children and cannot be renamed.
+         * @returns {HTMLElement} Tree item element
+         */
+        createRootItem() {
+            const div = document.createElement('div');
+            div.className = 'tree-item';
+            div.dataset.path = '';
+
+            const content = document.createElement('div');
+            content.className = 'tree-item-content';
+            content.style.paddingLeft = '1.25rem';
+            content.title = 'Files directly in the music folder';
+
+            const icon = document.createElement('span');
+            icon.className = 'tree-icon';
+            icon.textContent = '📁';
+            const name = document.createElement('span');
+            name.textContent = '/';
+            content.append(icon, name);
+
+            const children = document.createElement('div');
+            children.className = 'tree-children';
+            div.append(content, children);
+
+            content.onclick = (e) => {
+                e.stopPropagation();
+                selectTreeItemCallback(div);
+            };
+            return div;
+        },
+
+        /**
+         * Show or hide the folder-rule badge on a folder
+         * @param {string} path - Folder path
+         * @param {boolean} hasRule - Whether the folder has a rule
+         */
+        setRuleBadge(path, hasRule) {
+            const content = document.querySelector(
+                `#folder-tree .tree-item[data-path="${CSS.escape(path)}"] > .tree-item-content`);
+            if (content) {
+                content.classList.toggle('has-rule', hasRule);
+            }
+            // Keep the cached data in step so a rebuild keeps the badge
+            const parentPath = path.includes('/') ? path.substring(0, path.lastIndexOf('/')) : '';
+            const data = (State.treeData[parentPath] || []).find(i => i.path === path);
+            if (data) {
+                data.hasRule = hasRule;
+            }
+        },
+
+        /**
          * Create a tree item element
          * @param {Object} item - Item data
          * @param {number} level - Depth level
@@ -282,7 +339,9 @@
             const content = document.createElement('div');
             content.className = 'tree-item-content';
             content.style.paddingLeft = `${level * 1.5 + 1.25}rem`;
-            
+            // Badge is drawn by CSS: rename finds the name with span:last-child
+            content.classList.toggle('has-rule', !!item.hasRule);
+
             const icon = document.createElement('span');
             icon.className = 'tree-icon';
             icon.innerHTML = State.expandedFolders.has(item.path) ? '📂' : '📁';

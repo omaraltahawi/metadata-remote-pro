@@ -407,6 +407,9 @@
                 const children = window.MetadataRemote.State.selectedTreeItem.querySelector('.tree-children');
                 const folderPath = window.MetadataRemote.State.selectedTreeItem.dataset.path;
                 const TreeNav = window.MetadataRemote.Navigation.Tree;
+
+                // The "/" entry (music root) has no subfolders to expand
+                if (folderPath === '') return;
                 
                 // Check if we haven't loaded this folder's data yet
                 const dataNotLoaded = !window.MetadataRemote.State.treeData.hasOwnProperty(folderPath);

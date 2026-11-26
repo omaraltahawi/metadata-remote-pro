@@ -14,7 +14,7 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-from flask import Flask, jsonify, request, render_template, send_file, Response
+from flask import Flask, jsonify, request, render_template, send_file, Response, g
 import json
 import os
 import logging
@@ -70,6 +70,7 @@ from core.album_art.manager import (
     prepare_batch_album_art_change, record_batch_album_art_history
 )
 from core.batch.processor import process_folder_files
+from core import folder_rules
 
 app = Flask(__name__)
 
@@ -86,10 +87,24 @@ app.wsgi_app = ProxyFix(
 # Configure proper SIGTERM handling for graceful shutdown
 def signal_handler(sig, frame):
     logger.info('Received shutdown signal, cleaning up...')
+    # Let a folder-rule write finish so no audio file is left half-written
+    folder_rules.write_lock.acquire(timeout=10)
     sys.exit(0)
 
 signal.signal(signal.SIGTERM, signal_handler)
 signal.signal(signal.SIGINT, signal_handler)
+
+@app.before_request
+def lock_writes():
+    """Keep the folder-rule scanner from writing a file while a request writes it."""
+    if request.method in ('POST', 'DELETE'):
+        folder_rules.write_lock.acquire()
+        g.write_locked = True
+
+@app.teardown_request
+def unlock_writes(exc):
+    if g.pop('write_locked', False):
+        folder_rules.write_lock.release()
 
 @app.after_request
 def add_security_headers(response):
@@ -294,7 +309,8 @@ def build_tree_items(path, rel_path=''):
                     'type': 'folder',
                     'hasAudio': has_audio,
                     'created': os.path.getctime(item_path),
-                    'size': folder_size  # Add folder size
+                    'size': folder_size,  # Add folder size
+                    'hasRule': os.path.isfile(os.path.join(item_path, folder_rules.RULE_FILE))
                 })
     except PermissionError:
         pass
@@ -312,7 +328,13 @@ def get_tree(subpath=''):
             return jsonify({'error': 'Path not found'}), 404
         
         items = build_tree_items(current_path, subpath)
-        return jsonify({'items': items})
+        # Lets the UI offer a "/" entry for audio files sitting directly in the music folder
+        has_audio = any(
+            f.lower().endswith(AUDIO_EXTENSIONS) and (SHOW_HIDDEN_FILES or not f.startswith('.'))
+            and os.path.isfile(os.path.join(current_path, f))
+            for f in os.listdir(current_path)
+        )
+        return jsonify({'items': items, 'hasAudio': has_audio})
         
     except ValueError:
         return jsonify({'error': 'Invalid path'}), 403
@@ -320,8 +342,9 @@ def get_tree(subpath=''):
         logger.error(f"Error building tree: {e}")
         return jsonify({'error': str(e)}), 500
 
+@app.route('/files/')
 @app.route('/files/<path:folder_path>')
-def get_files(folder_path):
+def get_files(folder_path=''):
     """Get audio files in the specified folder only"""
     try:
         current_path = validate_path(os.path.join(MUSIC_DIR, folder_path))
@@ -359,8 +382,8 @@ def get_files(folder_path):
                     'size': file_size
                 })
         
-        return jsonify({'files': files})
-        
+        return jsonify({'files': files, 'rule': folder_rules.read_rule(current_path)})
+
     except ValueError:
         return jsonify({'error': 'Invalid path'}), 403
     except Exception as e:
@@ -424,7 +447,10 @@ def rename_folder():
         
         if not os.path.isdir(old_path):
             return jsonify({'error': 'Path is not a folder'}), 400
-        
+
+        if old_path == os.path.abspath(MUSIC_DIR):
+            return jsonify({'error': 'The music folder itself cannot be renamed'}), 400
+
         # Validate new name
         if not new_name or '/' in new_name or '\\' in new_name:
             return jsonify({'error': 'Invalid folder name'}), 400
@@ -463,7 +489,8 @@ def rename_folder():
         # Rename folder
         os.rename(old_path, new_path)
         fix_file_ownership(new_path)
-        
+        folder_rules.folder_renamed(old_path, new_path)
+
         # Update history references for all files in the renamed folder
         for old_file_path in old_files:
             # Calculate new file path
@@ -522,7 +549,8 @@ def get_metadata(filename):
             'existing_standard_fields': existing_standard_fields,  # Only fields that actually exist
             'all_fields': all_fields,            # All discovered fields
             'album_art_data': art,
-            'formatLimitations': format_limitations
+            'formatLimitations': format_limitations,
+            'audio_info': {**mutagen_handler.get_audio_info(filepath), 'size': os.path.getsize(filepath)}
         }
         
         # For backward compatibility, also include standard fields at root level
@@ -558,7 +586,8 @@ def set_metadata(filename):
         # Process album art changes
         has_art_change, art_data, remove_art = process_album_art_change(filepath, data, current_metadata)
         
-        # Track individual metadata field changes
+        # Track individual metadata field changes (recorded after the write succeeds)
+        actions = []
         for field, new_value in metadata_tags.items():
             old_value = current_metadata.get(field, '')
             # Normalize for comparison (space = empty)
@@ -568,9 +597,8 @@ def set_metadata(filename):
             if normalized_old != normalized_new:
                 # Determine action type
                 action_type = 'clear_field' if not normalized_new and normalized_old else 'metadata_change'
-                action = create_metadata_action(filepath, field, old_value, new_value, action_type)
-                history.add_action(action)
-        
+                actions.append(create_metadata_action(filepath, field, old_value, new_value, action_type))
+
         # Apply all changes
         if has_art_change:
             # This will apply both metadata and album art, and track art history
@@ -578,7 +606,10 @@ def set_metadata(filename):
         else:
             # Just apply metadata changes without album art
             apply_metadata_to_file(filepath, metadata_tags)
-        
+
+        for action in actions:
+            history.add_action(action)
+
         return jsonify({'status': 'success'})
         
     except ValueError:
@@ -1044,6 +1075,36 @@ def delete_field_from_folder():
         logger.error(f"Error in batch field deletion: {e}")
         return jsonify({'error': str(e)}), 500
 
+@app.route('/folder-rule', methods=['POST'])
+def set_folder_rule():
+    """Save a folder's rule (empty fields remove it) and apply it to the files already there"""
+    data = request.json or {}
+    fields = data.get('fields') or {}
+    if not isinstance(fields, dict):
+        return jsonify({'error': 'Invalid fields'}), 400
+    try:
+        folder = validate_path(os.path.join(MUSIC_DIR, data.get('folderPath', '')))
+    except ValueError:
+        return jsonify({'error': 'Invalid path'}), 403
+    if not os.path.isdir(folder):
+        return jsonify({'error': 'Folder not found'}), 404
+
+    rule = {f: str(fields[f]).strip() for f in folder_rules.RULE_FIELDS if str(fields.get(f) or '').strip()}
+    try:
+        folder_rules.save_rule(folder, rule)
+        updated, pending, errors = folder_rules.apply_rule(folder, rule) if rule else (0, 0, [])
+    except OSError as e:
+        logger.error(f"Error saving folder rule for {folder}: {e}")
+        return jsonify({'error': str(e)}), 500
+
+    return jsonify({
+        'status': 'partial' if errors else 'success',
+        'rule': rule,
+        'filesUpdated': updated,
+        'filesPending': pending,
+        'errors': errors
+    })
+
 # =================
 # HISTORY ENDPOINTS
 # =================
@@ -1183,8 +1244,9 @@ def undo_action(action_id):
                 except Exception as e:
                     errors.append(f"{os.path.basename(filepath)}: {str(e)}")
 
-        # Mark as undone
-        action.is_undone = True
+        # Mark as undone only if something was reverted, so a failed undo can be retried
+        if files_updated:
+            action.is_undone = True
         
         # Return result
         response_data = {
@@ -1348,8 +1410,9 @@ def redo_action(action_id):
                 except Exception as e:
                     errors.append(f"{os.path.basename(filepath)}: {str(e)}")
 
-        # Mark as not undone
-        action.is_undone = False
+        # Mark as redone only if something was re-applied, so a failed redo can be retried
+        if files_updated:
+            action.is_undone = False
         
         # Return result
         response_data = {
@@ -1445,4 +1508,5 @@ if __name__ == '__main__':
     # This block will only run during development
     # In production, Gunicorn will import 'app' directly
     logger.warning("Running in development mode. Use Gunicorn for production!")
+    folder_rules.start_scanner()
     app.run(host=HOST, port=PORT, debug=False)

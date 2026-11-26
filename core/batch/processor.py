@@ -60,7 +60,9 @@ def process_folder_files(folder_path, process_func, process_name):
         for file_path in audio_files:
             filename = os.path.basename(file_path)
             try:
-                process_func(file_path)
+                # Some handlers (e.g. delete_field) report failure by returning False
+                if process_func(file_path) is False:
+                    raise Exception("operation failed (see server log)")
                 files_updated += 1
             except Exception as e:
                 logger.error(f"Error processing {filename}: {e}")

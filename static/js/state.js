@@ -36,7 +36,9 @@ window.MetadataRemote.State = {
     pendingAlbumArt: null,
     originalMetadata: {},
     currentFiles: [],
-    
+    currentRule: {},         // Folder rule of the folder shown in the files pane
+    rootHasAudio: false,     // Audio files sit directly in the music folder ("/" tree entry)
+
     // Theme state
     currentTheme: 'dark',
     

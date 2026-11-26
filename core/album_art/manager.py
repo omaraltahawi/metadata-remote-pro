@@ -61,12 +61,14 @@ def save_album_art_to_file(filepath, art_data=None, remove_art=False, metadata_t
             # Update the action with the saved paths
             action.old_values[filepath] = old_art_path
             action.new_values[filepath] = new_art_path
-            
-            history.add_action(action)
-        
+
         # Apply the changes (including any metadata)
         apply_metadata_to_file(filepath, metadata_tags or {}, art_data, remove_art)
-        
+
+        # Record history only after the write succeeded
+        if track_history:
+            history.add_action(action)
+
         logger.info(f"Successfully {'removed' if remove_art else 'updated'} album art for {filepath}")
         return True, old_art_path, new_art_path
         

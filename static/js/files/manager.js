@@ -49,6 +49,137 @@
             
             // Set up the new file controls instead of the old filter box
             this.setupFileControls();
+            this.setupFolderRuleControls();
+        },
+
+        /**
+         * Set up the folder rule panel (📌 in the files header)
+         */
+        setupFolderRuleControls() {
+            const button = document.getElementById('files-rule-btn');
+            const panel = document.getElementById('folder-rule-panel');
+            if (!button || !panel) return;
+
+            button.addEventListener('click', () => {
+                if (panel.classList.contains('active')) {
+                    this.closeFolderRule();
+                    return;
+                }
+                if (!State.selectedTreeItem) return;  // no folder open yet
+                panel.querySelectorAll('[data-rule-field]').forEach(input => {
+                    input.value = State.currentRule[input.dataset.ruleField] || '';
+                });
+                panel.classList.add('active');
+                button.setAttribute('aria-expanded', 'true');
+                panel.querySelector('[data-rule-field]').focus();
+            });
+            document.getElementById('folder-rule-close').addEventListener('click', () => this.closeFolderRule());
+            document.getElementById('folder-rule-save').addEventListener('click', () => this.saveFolderRule());
+
+            // Keep keys inside the panel: Tab moves between boxes instead of switching panes
+            panel.addEventListener('keydown', (e) => {
+                e.stopPropagation();
+                if (e.key === 'Escape') {
+                    e.preventDefault();
+                    this.closeFolderRule();
+                } else if (e.key === 'Enter' && e.target.tagName === 'INPUT') {
+                    e.preventDefault();
+                    this.saveFolderRule();
+                }
+            });
+        },
+
+        /**
+         * Close the folder rule panel
+         * @param {boolean} returnFocus - Move focus back to the 📌 button
+         */
+        closeFolderRule(returnFocus = true) {
+            const panel = document.getElementById('folder-rule-panel');
+            const button = document.getElementById('files-rule-btn');
+            if (!panel || !panel.classList.contains('active')) return;
+            panel.classList.remove('active');
+            button.setAttribute('aria-expanded', 'false');
+            if (returnFocus) button.focus();
+        },
+
+        /**
+         * Highlight the 📌 button when the open folder has a rule
+         */
+        updateRuleButton() {
+            const button = document.getElementById('files-rule-btn');
+            if (!button) return;
+            const values = Object.values(State.currentRule);
+            button.classList.toggle('active', values.length > 0);
+            button.title = values.length
+                ? `Folder rule: ${values.join(', ')}`
+                : 'Folder rule: tag every file in this folder';
+        },
+
+        /**
+         * Save the folder rule from the panel and apply it to the files already there
+         */
+        async saveFolderRule() {
+            const button = document.getElementById('folder-rule-save');
+            const ButtonStatus = window.MetadataRemote.UI.ButtonStatus;
+            const folderPath = State.currentPath;
+            const fields = {};
+            document.querySelectorAll('#folder-rule-panel [data-rule-field]').forEach(input => {
+                fields[input.dataset.ruleField] = input.value.trim();
+            });
+
+            ButtonStatus.showButtonStatus(button, 'Saving...', 'processing');
+            try {
+                const result = await API.saveFolderRule(folderPath, fields);
+                const hasRule = Object.keys(result.rule).length > 0;
+                window.MetadataRemote.Navigation.Tree.setRuleBadge(folderPath, hasRule);
+                if (folderPath !== State.currentPath) return;  // another folder was opened meanwhile
+                State.currentRule = result.rule;
+                this.updateRuleButton();
+
+                if (result.filesUpdated) {
+                    window.MetadataRemote.History.Manager.loadHistory();
+                    // Show the new values if the open file is in this folder
+                    // (before the status below: loadFile clears all button statuses)
+                    const openFolder = State.currentFile && State.currentFile.substring(0, State.currentFile.lastIndexOf('/'));
+                    if (openFolder === folderPath && State.selectedListItem) {
+                        await this.loadFile(State.currentFile, State.selectedListItem);
+                    }
+                }
+
+                let message = hasRule ? `Tagged ${result.filesUpdated} file(s)` : 'Rule removed';
+                // Files changed in the last 30 s (maybe still copying) are tagged by the next scan
+                if (result.filesPending) message += `, ${result.filesPending} pending`;
+                ButtonStatus.showButtonStatus(button, message, result.errors.length ? 'warning' : 'success', 4000);
+                if (result.errors.length) {
+                    UIUtils.showStatus(`Folder rule could not tag ${result.errors.length} file(s):\n${result.errors.join('\n')}`, 'error');
+                }
+            } catch (err) {
+                console.error('Error saving folder rule:', err);
+                ButtonStatus.showButtonStatus(button, err.message || 'Error', 'error');
+            }
+        },
+
+        /**
+         * One-line summary of a file's audio properties
+         * @param {Object} info - audio_info from the metadata response
+         * @returns {string} e.g. "3:42 · 44.1 kHz · 16-bit · stereo · 912 kbps · 25.3 MB"
+         */
+        formatAudioInfo(info) {
+            const parts = [];
+            if (info.length) {
+                const total = Math.round(info.length);
+                const h = Math.floor(total / 3600);
+                const m = Math.floor((total % 3600) / 60);
+                const s = String(total % 60).padStart(2, '0');
+                parts.push(h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`);
+            }
+            if (info.codec) parts.push(info.codec);
+            if (info.sample_rate) parts.push(`${info.sample_rate / 1000} kHz`);
+            if (info.bits_per_sample) parts.push(`${info.bits_per_sample}-bit`);
+            if (info.channels) parts.push({ 1: 'mono', 2: 'stereo' }[info.channels] || `${info.channels} channels`);
+            if (info.bitrate) parts.push(`${Math.round(info.bitrate / 1000)} kbps`);
+            if (info.size) parts.push(this.formatFileSize(info.size));
+            return parts.join(' · ');
         },
         
         /**
@@ -209,9 +340,12 @@
             
             try {
                 const data = await API.loadFiles(folderPath);
-                
+
                 // Store the raw file data
                 State.currentFiles = data.files;
+                State.currentRule = data.rule || {};
+                this.closeFolderRule(false);
+                this.updateRuleButton();
                 
                 // Update count before filtering
                 document.getElementById('file-count').textContent = `(${data.files.length})`;
@@ -224,6 +358,8 @@
                 
             } catch (err) {
                 console.error('Error loading files:', err);
+                State.currentRule = {};
+                this.updateRuleButton();
                 UIUtils.showStatus('Error loading files', 'error');
                 document.getElementById('file-count').textContent = '(error)';
             }
@@ -419,6 +555,7 @@
             State.currentFile = filepath;
             State.originalFilename = filepath.split('/').pop();
             document.getElementById('current-filename').textContent = State.originalFilename;
+            document.getElementById('audio-info').textContent = '';
             document.getElementById('no-file-message').style.display = 'none';
             document.getElementById('metadata-section').style.display = 'block';
             
@@ -481,6 +618,7 @@
                     // Standard field values will be set when fields are rendered
                     // Just ensure metadata is properly stored in State
                     State.metadata = data;
+                    document.getElementById('audio-info').textContent = this.formatAudioInfo(data.audio_info || {});
                 
                 // Render dynamic fields
                 if (window.MetadataRemote.Metadata && window.MetadataRemote.Metadata.Editor) {

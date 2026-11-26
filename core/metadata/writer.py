@@ -77,9 +77,9 @@ def apply_metadata_to_file(filepath, new_tags, art_data=None, remove_art=False):
             if field not in ['art', 'removeArt']:
                 metadata_to_write[field] = value
         
-        # Write metadata
-        if metadata_to_write:
-            mutagen_handler.write_metadata(filepath, metadata_to_write)
+        # Write metadata (write_metadata logs the real error and returns False)
+        if metadata_to_write and not mutagen_handler.write_metadata(filepath, metadata_to_write):
+            raise Exception("could not write tags (see server log)")
         
         # For OGG/Opus, re-write preserved album art if needed
         if base_format in ['ogg', 'opus'] and art_data and not remove_art and 'art' not in new_tags:

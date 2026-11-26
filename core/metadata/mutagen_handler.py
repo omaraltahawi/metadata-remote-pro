@@ -39,8 +39,15 @@ from mutagen.asf import ASF
 from mutagen.wavpack import WavPack
 from mutagen.wave import WAVE
 from mutagen.id3 import PictureType
+from mutagen._riff import RiffFile  # private Mutagen API; version is pinned in requirements.txt
 
 from config import logger, FORMAT_METADATA_CONFIG
+
+# RIFF INFO chunk IDs -> standard fields (same mapping ffmpeg uses)
+RIFF_INFO_FIELDS = {
+    'INAM': 'title', 'IART': 'artist', 'IPRD': 'album', 'ICRD': 'date',
+    'IGNR': 'genre', 'ITRK': 'track', 'IPRT': 'track'
+}
 
 
 class FieldNameMapper:
@@ -634,7 +641,11 @@ class MutagenHandler:
                             metadata[field] = str(tag.text[0]) if tag.text else ''
                         else:
                             metadata[field] = str(tag[0]) if tag else ''
-        
+            # Fill gaps from RIFF INFO; an ID3 frame wins even when it is empty
+            for field, value in self._read_riff_info(filepath).items():
+                if not (audio_file.tags and tag_map[field] in audio_file.tags):
+                    metadata[field] = value
+
         elif isinstance(audio_file, WavPack):
             # WavPack uses APEv2 tags
             for field, tag_name in tag_map.items():
@@ -730,7 +741,11 @@ class MutagenHandler:
                             value = str(tag[0]) if tag else ''
                         if value:  # Only include non-empty values
                             metadata[field] = value
-        
+            # Fill gaps from RIFF INFO; an ID3 frame wins even when it is empty
+            for field, value in self._read_riff_info(filepath).items():
+                if not (audio_file.tags and tag_map[field] in audio_file.tags):
+                    metadata[field] = value
+
         elif isinstance(audio_file, WavPack):
             # WavPack uses APEv2 tags
             for field, tag_name in tag_map.items():
@@ -749,6 +764,49 @@ class MutagenHandler:
         
         return normalized_metadata
     
+    def _read_riff_info(self, filepath: str) -> Dict[str, str]:
+        """
+        Standard fields from a WAV's RIFF INFO chunk, which Windows tools and ffmpeg
+        write instead of ID3.
+        shortcut: read-only. Edits go to ID3 and win, but deleting a field that exists
+        only here leaves it showing. Write INFO too if users hit that.
+        """
+        values = {}
+        try:
+            with open(filepath, 'rb') as f:
+                for chunk in RiffFile(f).root.subchunks():
+                    if chunk.id != 'LIST' or chunk.name != 'INFO':
+                        continue
+                    for sub in chunk.subchunks():
+                        field = RIFF_INFO_FIELDS.get(sub.id)
+                        if not field:
+                            continue
+                        raw = sub.read().rstrip(b'\0')
+                        try:
+                            text = raw.decode('utf-8')
+                        except UnicodeDecodeError:
+                            text = raw.decode('cp1252', errors='replace')  # older Windows tools
+                        if text.strip():
+                            values.setdefault(field, text.strip())
+        except Exception as e:
+            logger.warning(f"Could not read RIFF INFO from {filepath}: {e}")
+        return values
+
+    def get_audio_info(self, filepath: str) -> Dict[str, Any]:
+        """Duration, sample rate, bit depth, channels, bitrate and codec, as Mutagen reports them."""
+        audio_file, _ = self.detect_format(filepath)
+        info = getattr(audio_file, 'info', None)
+        result = {}
+        for key in ('length', 'sample_rate', 'bits_per_sample', 'channels', 'bitrate'):
+            value = getattr(info, key, None)
+            if value:
+                # WavPack reports channels as a bool
+                result[key] = int(value) if key == 'channels' else value
+        codec = getattr(info, 'codec_description', None) or getattr(info, 'codec_name', None)
+        if codec:
+            result['codec'] = codec
+        return result
+
     def _is_vorbis_format(self, audio_file) -> bool:
         """Check if audio file uses Vorbis Comments"""
         from mutagen.flac import FLAC

@@ -91,10 +91,27 @@
                             <span class="sort-indicator" id="files-sort-indicator">▲</span>
                         </button>
                     </div>
+                    <button class="control-icon" id="files-rule-btn" title="Folder rule: tag every file in this folder" tabindex="0" aria-controls="folder-rule-panel" aria-expanded="false">📌</button>
                 </div>
             </div>
             <div class="filter-container" id="files-filter">
                 <input type="text" class="filter-input" placeholder="Filter files..." id="files-filter-input">
+            </div>
+            <div class="folder-rule-panel" id="folder-rule-panel" role="region" aria-label="Folder rule">
+                <div class="folder-rule-title">Every file in this folder, including files added later, gets:</div>
+                <label>Album <input type="text" class="filter-input" data-rule-field="album"></label>
+                <label>Album artist <input type="text" class="filter-input" data-rule-field="albumartist"></label>
+                <label>Artist <input type="text" class="filter-input" data-rule-field="artist"></label>
+                <label>Genre <input type="text" class="filter-input" data-rule-field="genre"></label>
+                <label>Year <input type="text" class="filter-input" data-rule-field="date"></label>
+                <div class="folder-rule-actions new-field-actions">
+                    <button type="button" class="btn btn-primary btn-status" id="folder-rule-save">
+                        <span class="btn-status-content">Save rule</span>
+                        <span class="btn-status-message"></span>
+                    </button>
+                    <button type="button" class="btn btn-secondary" id="folder-rule-close">Close</button>
+                </div>
+                <div class="folder-rule-hint">Empty boxes are left alone. Empty them all to remove the rule.</div>
             </div>
             <div class="sort-dropdown" id="files-sort-dropdown">
                 <div class="sort-option active" data-sort="name">Name</div>
@@ -117,7 +134,8 @@
                 
                 <div id="metadata-section" style="display: none;">
                     <h3>Metadata for: <span id="current-filename" class="filename-display" tabindex="0"></span></h3>
-                    
+                    <div id="audio-info" class="audio-info"></div>
+
                     <div class="filename-edit">
                         <input type="text" id="filename-input" placeholder="Enter new filename">
                         <button class="filename-save btn-status" onclick="saveFilename()">

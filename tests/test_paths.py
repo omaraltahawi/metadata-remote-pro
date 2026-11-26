@@ -16,18 +16,11 @@
 
 """Paths from the browser must never reach files outside MUSIC_DIR."""
 import os
-import sys
-import tempfile
 import unittest
 
-# config.py reads MUSIC_DIR at import time, so set it before importing the app
-MUSIC = os.path.join(tempfile.mkdtemp(), 'music')
-os.makedirs(MUSIC)
-os.environ['MUSIC_DIR'] = MUSIC
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-from core.file_utils import validate_path  # noqa: E402
-from app import app  # noqa: E402
+from support import MUSIC  # sets MUSIC_DIR; must come before app imports
+from core.file_utils import validate_path
+from app import app
 
 
 class PathValidationTest(unittest.TestCase):
@@ -45,9 +38,15 @@ class PathValidationTest(unittest.TestCase):
                                         'field_value': 'x', 'apply_to_folder': True}),
             ('/apply-field-to-folder', {'folderPath': '../outside', 'field': 'album', 'value': 'x'}),
             ('/apply-art-to-folder', {'folderPath': '../outside', 'art': 'AAAA'}),
+            ('/folder-rule', {'folderPath': '../outside', 'fields': {'album': 'x'}}),
         ]
         for url, body in requests:
             self.assertEqual(client.post(url, json=body).status_code, 403, url)
+
+    def test_music_folder_itself_cannot_be_renamed(self):
+        r = app.test_client().post('/rename-folder', json={'oldPath': '', 'newName': 'gone'})
+        self.assertEqual(r.status_code, 400)
+        self.assertTrue(os.path.isdir(MUSIC))
 
 
 if __name__ == '__main__':
