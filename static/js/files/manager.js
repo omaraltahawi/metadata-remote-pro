@@ -49,57 +49,150 @@
             
             // Set up the new file controls instead of the old filter box
             this.setupFileControls();
-            this.setupFolderRuleControls();
+            this.setupHeaderPanel('files-rule-btn', 'folder-rule-panel', (panel) => {
+                panel.querySelectorAll('[data-rule-field]').forEach(input => {
+                    input.value = State.currentRule[input.dataset.ruleField] || '';
+                });
+                panel.querySelector('[data-rule-field]').focus();
+                this.loadLibraryNames();
+            }, () => this.saveFolderRule());
+            document.getElementById('folder-rule-save').addEventListener('click', () => this.saveFolderRule());
+
+            this.setupHeaderPanel('files-tracks-btn', 'surah-track-panel', () => this.previewSurahTracks());
+            document.getElementById('surah-track-apply').addEventListener('click', () => this.applySurahTracks());
         },
 
         /**
          * Set up the folder rule panel (📌 in the files header)
          */
-        setupFolderRuleControls() {
-            const button = document.getElementById('files-rule-btn');
-            const panel = document.getElementById('folder-rule-panel');
+        /**
+         * Wire a files-header button (📌, 🔢) to its panel under the header.
+         * Keys stay inside the panel, so Tab moves between its controls instead of
+         * switching panes; Escape closes it; Enter in a box calls onSubmit.
+         * Only one panel is open at a time.
+         */
+        setupHeaderPanel(buttonId, panelId, onOpen, onSubmit = null) {
+            const button = document.getElementById(buttonId);
+            const panel = document.getElementById(panelId);
             if (!button || !panel) return;
 
             button.addEventListener('click', () => {
                 if (panel.classList.contains('active')) {
-                    this.closeFolderRule();
+                    this.closeHeaderPanels();
                     return;
                 }
                 if (!State.selectedTreeItem) return;  // no folder open yet
-                panel.querySelectorAll('[data-rule-field]').forEach(input => {
-                    input.value = State.currentRule[input.dataset.ruleField] || '';
-                });
+                this.closeHeaderPanels(false);
                 panel.classList.add('active');
                 button.setAttribute('aria-expanded', 'true');
-                panel.querySelector('[data-rule-field]').focus();
+                onOpen(panel);
             });
-            document.getElementById('folder-rule-close').addEventListener('click', () => this.closeFolderRule());
-            document.getElementById('folder-rule-save').addEventListener('click', () => this.saveFolderRule());
+            panel.querySelector('[data-panel-close]').addEventListener('click', () => this.closeHeaderPanels());
 
-            // Keep keys inside the panel: Tab moves between boxes instead of switching panes
             panel.addEventListener('keydown', (e) => {
                 e.stopPropagation();
                 if (e.key === 'Escape') {
                     e.preventDefault();
-                    this.closeFolderRule();
-                } else if (e.key === 'Enter' && e.target.tagName === 'INPUT') {
+                    this.closeHeaderPanels();
+                } else if (e.key === 'Enter' && e.target.tagName === 'INPUT' && onSubmit) {
                     e.preventDefault();
-                    this.saveFolderRule();
+                    onSubmit();
                 }
             });
         },
 
         /**
-         * Close the folder rule panel
-         * @param {boolean} returnFocus - Move focus back to the 📌 button
+         * Close the open files-header panel
+         * @param {boolean} returnFocus - Move focus back to the panel's header button
          */
-        closeFolderRule(returnFocus = true) {
-            const panel = document.getElementById('folder-rule-panel');
-            const button = document.getElementById('files-rule-btn');
-            if (!panel || !panel.classList.contains('active')) return;
-            panel.classList.remove('active');
-            button.setAttribute('aria-expanded', 'false');
-            if (returnFocus) button.focus();
+        closeHeaderPanels(returnFocus = true) {
+            document.querySelectorAll('.files .folder-rule-panel.active').forEach(panel => {
+                panel.classList.remove('active');
+                const button = document.querySelector(`[aria-controls="${panel.id}"]`);
+                button.setAttribute('aria-expanded', 'false');
+                if (returnFocus) button.focus();
+            });
+        },
+
+        /**
+         * Offer the artist names already used in the library in the rule's artist boxes
+         */
+        async loadLibraryNames() {
+            try {
+                const data = await API.getLibraryNames();
+                const list = document.getElementById('library-names');
+                list.replaceChildren(...data.names.map(name => {
+                    const option = document.createElement('option');
+                    option.value = name;
+                    return option;
+                }));
+            } catch (err) {
+                console.error('Error loading library names:', err);  // suggestions are optional
+            }
+        },
+
+        /**
+         * Show the track numbers suggested from the surah names in the folder's filenames
+         */
+        async previewSurahTracks() {
+            const list = document.getElementById('surah-track-list');
+            const button = document.getElementById('surah-track-apply');
+            list.textContent = 'Reading filenames...';
+            button.disabled = true;
+            try {
+                const data = await API.previewSurahTracks(State.currentPath);
+                list.replaceChildren();
+                data.files.forEach(file => {
+                    const name = document.createElement('span');
+                    name.className = 'surah-track-file';
+                    name.textContent = file.file;
+                    const result = document.createElement('span');
+                    if (!file.track) {
+                        result.textContent = 'no surah name found';
+                        result.className = 'surah-track-none';
+                    } else {
+                        result.textContent = `${file.track} · ${file.surah}` + (file.changed ? '' : ' ✓');
+                        result.className = file.changed ? 'surah-track-new' : 'surah-track-same';
+                        result.title = file.changed ? `Track is "${file.current || 'empty'}" now` : 'Already set';
+                    }
+                    list.append(name, result);
+                });
+                const count = data.files.filter(f => f.changed).length;
+                button.querySelector('.btn-status-content').textContent =
+                    count ? `Set ${count} track number(s)` : 'Nothing to change';
+                button.disabled = count === 0;
+                (count ? button : document.querySelector('#surah-track-panel [data-panel-close]')).focus();
+            } catch (err) {
+                list.textContent = err.message || 'Error reading the folder';
+            }
+        },
+
+        /**
+         * Write the suggested track numbers (one undoable history entry)
+         */
+        async applySurahTracks() {
+            const button = document.getElementById('surah-track-apply');
+            const ButtonStatus = window.MetadataRemote.UI.ButtonStatus;
+            const folderPath = State.currentPath;
+            ButtonStatus.showButtonStatus(button, 'Saving...', 'processing');
+            try {
+                const result = await API.applySurahTracks(folderPath);
+                window.MetadataRemote.History.Manager.loadHistory();
+                // Refresh what's on screen first: loadFile clears all button statuses
+                const openFolder = State.currentFile && State.currentFile.substring(0, State.currentFile.lastIndexOf('/'));
+                if (result.filesUpdated && openFolder === folderPath && State.selectedListItem) {
+                    await this.loadFile(State.currentFile, State.selectedListItem);
+                }
+                await this.previewSurahTracks();
+                ButtonStatus.showButtonStatus(button, `Numbered ${result.filesUpdated} file(s)`,
+                    result.errors.length ? 'warning' : 'success', 4000);
+                if (result.errors.length) {
+                    UIUtils.showStatus(`Could not number ${result.errors.length} file(s):\n${result.errors.join('\n')}`, 'error');
+                }
+            } catch (err) {
+                console.error('Error setting track numbers:', err);
+                ButtonStatus.showButtonStatus(button, err.message || 'Error', 'error');
+            }
         },
 
         /**
@@ -344,7 +437,7 @@
                 // Store the raw file data
                 State.currentFiles = data.files;
                 State.currentRule = data.rule || {};
-                this.closeFolderRule(false);
+                this.closeHeaderPanels(false);
                 this.updateRuleButton();
                 
                 // Update count before filtering

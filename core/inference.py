@@ -17,6 +17,7 @@
 """
 Metadata inference engine for intelligent field suggestions
 """
+import os
 import re
 import time
 import hashlib
@@ -31,9 +32,11 @@ from datetime import datetime
 from typing import List, Dict, Optional
 
 from config import (
-    INFERENCE_CACHE_DURATION, MUSICBRAINZ_RATE_LIMIT,
-    MUSICBRAINZ_USER_AGENT, FIELD_THRESHOLDS, logger
+    MUSIC_DIR, INFERENCE_CACHE_DURATION, MUSICBRAINZ_RATE_LIMIT,
+    MUSICBRAINZ_USER_AGENT, MUSICBRAINZ_ENABLED, FIELD_THRESHOLDS, logger
 )
+from core import library_names
+from core.quran import find_surah
 
 # =========================
 # METADATA INFERENCE ENGINE
@@ -78,7 +81,11 @@ class MetadataInferenceEngine:
     def _build_evidence_state(self, file_path: str, existing_metadata: dict, folder_context: dict) -> dict:
         """Build comprehensive evidence state"""
         path = Path(file_path)
-        
+        # The music folder itself names nothing (it's just "music" in Docker)
+        root = Path(os.path.abspath(MUSIC_DIR))
+        folder_name = '' if path.parent == root else path.parent.name
+        parent_folder = None if root in (path.parent, path.parent.parent) else path.parent.parent.name
+
         # Extract filename features
         filename_segments = self._extract_filename_segments(path.name)
         
@@ -94,13 +101,14 @@ class MetadataInferenceEngine:
             'filename': path.name,
             'filename_no_ext': path.stem,
             'extension': path.suffix.lower(),
-            'folder_name': path.parent.name,
-            'parent_folder': path.parent.parent.name if path.parent.parent else None,
+            'folder_name': folder_name,
+            'parent_folder': parent_folder,
             'folder_parts': folder_parts,
             'existing_metadata': existing_metadata,
             'filename_segments': filename_segments,
             'sibling_patterns': sibling_patterns,
-            'sibling_count': len(siblings)
+            'sibling_count': len(siblings),
+            'sibling_stems': [Path(s['name']).stem for s in siblings]
         }
     
     def _extract_filename_segments(self, filename: str) -> List[dict]:
@@ -309,25 +317,15 @@ class MetadataInferenceEngine:
         """Infer artist from evidence"""
         candidates = []
         
-        # Strategy 1: From folder structure
-        folder_parts = evidence_state['folder_parts']
-        if folder_parts:
-            # Common pattern: /Artist/Album/
-            if len(folder_parts) >= 2:
+        # Strategy 1: From folder structure: /Artist/Album/ (music) or /Reciter/ (recitations)
+        for folder, evidence in ((evidence_state['folder_name'], 'folder_name'),
+                                 (evidence_state['parent_folder'], 'grandparent_folder')):
+            if folder:
                 candidates.append({
-                    'value': folder_parts[-2],
-                    'confidence': 80,
-                    'source': 'folder_structure',
-                    'evidence': ['parent_folder']
-                })
-            
-            # Check grandparent folder
-            if evidence_state['parent_folder']:
-                candidates.append({
-                    'value': evidence_state['parent_folder'],
+                    'value': folder,
                     'confidence': 75,
                     'source': 'folder_structure',
-                    'evidence': ['grandparent_folder']
+                    'evidence': [evidence]
                 })
         
         # Strategy 2: From filename segments
@@ -362,6 +360,11 @@ class MetadataInferenceEngine:
                 'source': 'existing_metadata',
                 'evidence': ['albumartist_fallback']
             })
+
+        # Strategy 4: Names already used in the library, so a name is spelled the same everywhere
+        candidates.extend(library_names.suggest([
+            evidence_state['filename_no_ext'], evidence_state['folder_name'], evidence_state['parent_folder'] or ''
+        ]))
         
         # Clean and deduplicate
         return self._deduplicate_candidates(candidates, 'artist')
@@ -445,7 +448,18 @@ class MetadataInferenceEngine:
         candidates = []
         
         filename = evidence_state['filename_no_ext']
-        
+
+        # Strategy 0: a surah named in the filename (or title) gives its number
+        surah = (find_surah(filename, evidence_state['sibling_stems'])
+                 or find_surah(evidence_state['existing_metadata'].get('title', '')))
+        if surah:
+            candidates.append({
+                'value': str(surah),
+                'confidence': 99,
+                'source': 'surah_name',
+                'evidence': ['surah_name_in_filename']
+            })
+
         # Strategy 1: Leading numbers
         patterns = [
             (r'^(\d{1,3})[\s\-_.]+', 95),  # "01 - ", "1. ", etc
@@ -739,7 +753,9 @@ class MetadataInferenceEngine:
     
     def _should_query_musicbrainz(self, field: str, local_candidates: List[dict], existing_metadata: dict) -> bool:
         """Determine if MusicBrainz query would be helpful"""
-        
+        if not MUSICBRAINZ_ENABLED:
+            return False
+
         # Don't query for track or disc numbers
         if field in ['track', 'disc']:
             return False

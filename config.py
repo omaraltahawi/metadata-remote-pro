@@ -74,6 +74,8 @@ MAX_HISTORY_ITEMS = 1000
 INFERENCE_CACHE_DURATION = 3600  # 1 hour
 MUSICBRAINZ_RATE_LIMIT = 1.0  # 1 request per second
 MUSICBRAINZ_USER_AGENT = 'Metadata-Remote/1.0 (https://github.com/wow-signal-dev/metadata-remote)'
+# Suggestions can ask MusicBrainz; set MUSICBRAINZ_LOOKUPS=false to keep them local (e.g. Quran recitations)
+MUSICBRAINZ_ENABLED = os.environ.get('MUSICBRAINZ_LOOKUPS', 'true').lower() in ['true', '1', 'yes']
 
 # Field confidence thresholds for inference
 FIELD_THRESHOLDS = {
@@ -97,3 +99,4 @@ logger = logging.getLogger(__name__)
 logger.info(f"Starting with PUID={OWNER_UID}, PGID={OWNER_GID}")
 logger.info(f"Supporting {len(AUDIO_EXTENSIONS)} audio formats: {', '.join(AUDIO_EXTENSIONS)}")
 logger.info(f"Show hidden files: {SHOW_HIDDEN_FILES}")
+logger.info(f"MusicBrainz lookups: {MUSICBRAINZ_ENABLED}")

@@ -70,7 +70,7 @@ from core.album_art.manager import (
     prepare_batch_album_art_change, record_batch_album_art_history
 )
 from core.batch.processor import process_folder_files
-from core import folder_rules
+from core import folder_rules, library_names, quran
 
 app = Flask(__name__)
 
@@ -1104,6 +1104,80 @@ def set_folder_rule():
         'filesPending': pending,
         'errors': errors
     })
+
+@app.route('/library-names')
+def get_library_names():
+    """Artist / album artist names used in the library, most used first"""
+    return jsonify({'names': [name for name, _ in library_names.names().most_common()]})
+
+def surah_track_plan(folder):
+    """For each audio file in `folder`: the surah its filename (or title) names, and its current track."""
+    names = sorted(
+        n for n in os.listdir(folder)
+        if n.lower().endswith(AUDIO_EXTENSIONS) and (SHOW_HIDDEN_FILES or not n.startswith('.'))
+        and os.path.isfile(os.path.join(folder, n))
+    )
+    stems = [os.path.splitext(n)[0] for n in names]
+    plan = []
+    for name, stem in zip(names, stems):
+        path = os.path.join(folder, name)
+        current = read_metadata(path)  # {} if unreadable
+        number = quran.find_surah(stem, stems) or quran.find_surah(current.get('title', ''))
+        track = current.get('track', '')
+        try:
+            unchanged = number is not None and int(track.split('/')[0]) == number
+        except ValueError:
+            unchanged = False
+        plan.append({
+            'file': name, 'path': path, 'current': track,
+            'track': str(number) if number else '',
+            'surah': quran.SURAH_NAMES.get(number, ''),
+            'changed': bool(number) and not unchanged
+        })
+    return plan
+
+def _surah_track_folder(rel_path):
+    folder = validate_path(os.path.join(MUSIC_DIR, rel_path))
+    if not os.path.isdir(folder):
+        raise FileNotFoundError(rel_path)
+    return folder
+
+@app.route('/surah-tracks')
+def preview_surah_tracks():
+    """Suggested track numbers from the surah names in a folder's filenames"""
+    try:
+        folder = _surah_track_folder(request.args.get('folder', ''))
+    except ValueError:
+        return jsonify({'error': 'Invalid path'}), 403
+    except FileNotFoundError:
+        return jsonify({'error': 'Folder not found'}), 404
+    return jsonify({'files': [{k: v for k, v in p.items() if k != 'path'} for p in surah_track_plan(folder)]})
+
+@app.route('/surah-tracks', methods=['POST'])
+def apply_surah_tracks():
+    """Write the suggested track numbers, as one undoable history entry"""
+    try:
+        folder = _surah_track_folder((request.json or {}).get('folderPath', ''))
+    except ValueError:
+        return jsonify({'error': 'Invalid path'}), 403
+    except FileNotFoundError:
+        return jsonify({'error': 'Folder not found'}), 404
+
+    changes, errors = [], []
+    for item in surah_track_plan(folder):
+        if not item['changed']:
+            continue
+        try:
+            apply_metadata_to_file(item['path'], {'track': item['track']})
+            changes.append((item['path'], item['current'], item['track']))
+        except Exception as e:
+            errors.append(f"{item['file']}: {e}")
+    if changes:
+        action = create_batch_metadata_action(folder, 'track', '', changes)
+        action.description = (f'Set track numbers from surah names for {len(changes)} files '
+                              f'in "{os.path.basename(folder) or "root"}"')
+        history.add_action(action)
+    return jsonify({'status': 'partial' if errors else 'success', 'filesUpdated': len(changes), 'errors': errors})
 
 # =================
 # HISTORY ENDPOINTS

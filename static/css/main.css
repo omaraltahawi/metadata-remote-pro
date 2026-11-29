@@ -4050,7 +4050,7 @@ button:focus:not(:active):not(.processing):not(.success):not(.error):not(.warnin
     margin-top: 4px;
 }
 
-#folder-rule-save {
+.folder-rule-actions .btn-status {
     flex: 1;
 }
 
@@ -4072,3 +4072,22 @@ button:focus:not(:active):not(.processing):not(.success):not(.error):not(.warnin
     font-size: 0.85rem;
     color: var(--text-muted);
 }
+
+/* Track numbers from surah names (🔢 panel) */
+.surah-track-list {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 4px 12px;
+    max-height: 40vh;
+    overflow-y: auto;
+}
+
+.surah-track-file {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text-primary);
+}
+
+.surah-track-new { color: var(--accent-primary); }
+.surah-track-same, .surah-track-none { color: var(--text-muted); }

@@ -962,6 +962,8 @@
                     targetElement = document.getElementById('files-sort-direction');
                 } else if (iconType === 'rule') {
                     targetElement = document.getElementById('files-rule-btn');
+                } else if (iconType === 'tracks') {
+                    targetElement = document.getElementById('files-tracks-btn');
                 }
             }
 
@@ -1022,6 +1024,8 @@
                     State.headerFocus = { pane: 'files', iconType: 'sort-direction' };
                 } else if (activeElement.id === 'files-rule-btn') {
                     State.headerFocus = { pane: 'files', iconType: 'rule' };
+                } else if (activeElement.id === 'files-tracks-btn') {
+                    State.headerFocus = { pane: 'files', iconType: 'tracks' };
                 }
                 // If we still don't have a match, return
                 else {
@@ -1126,6 +1130,8 @@
                         this.navigateToHeaderIcon(pane, 'sort');
                     } else if (iconType === 'rule') {
                         this.navigateToHeaderIcon(pane, 'sort-direction');
+                    } else if (iconType === 'tracks') {
+                        this.navigateToHeaderIcon(pane, 'rule');
                     }
                 }
             } else if (key === 'ArrowRight') {
@@ -1142,6 +1148,8 @@
                         this.navigateToHeaderIcon(pane, 'sort-direction');
                     } else if (iconType === 'sort-direction') {
                         this.navigateToHeaderIcon(pane, 'rule');
+                    } else if (iconType === 'rule') {
+                        this.navigateToHeaderIcon(pane, 'tracks');
                     }
                 }
             }

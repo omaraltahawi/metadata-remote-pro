@@ -130,6 +130,22 @@ window.MetadataRemote.API = {
         });
     },
 
+    async getLibraryNames() {
+        return this.call('/library-names');
+    },
+
+    async previewSurahTracks(folderPath) {
+        return this.call(`/surah-tracks?folder=${encodeURIComponent(folderPath)}`);
+    },
+
+    async applySurahTracks(folderPath) {
+        return this.call('/surah-tracks', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ folderPath: folderPath })
+        });
+    },
+
     // Inference operations
     async inferField(filepath, field) {
         return this.call(`/infer/${encodeURIComponent(filepath)}/${field}`);

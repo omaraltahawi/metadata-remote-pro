@@ -24,6 +24,7 @@ import logging
 from config import FORMAT_METADATA_CONFIG, logger
 from core.file_utils import get_file_format, fix_file_ownership
 from core.metadata.mutagen_handler import mutagen_handler
+from core import library_names
 
 
 def apply_metadata_to_file(filepath, new_tags, art_data=None, remove_art=False):
@@ -80,6 +81,7 @@ def apply_metadata_to_file(filepath, new_tags, art_data=None, remove_art=False):
         # Write metadata (write_metadata logs the real error and returns False)
         if metadata_to_write and not mutagen_handler.write_metadata(filepath, metadata_to_write):
             raise Exception("could not write tags (see server log)")
+        library_names.note(filepath, metadata_to_write)
         
         # For OGG/Opus, re-write preserved album art if needed
         if base_format in ['ogg', 'opus'] and art_data and not remove_art and 'art' not in new_tags:

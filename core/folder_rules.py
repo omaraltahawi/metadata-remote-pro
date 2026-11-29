@@ -29,6 +29,7 @@ import threading
 from contextlib import suppress
 
 from config import MUSIC_DIR, AUDIO_EXTENSIONS, SHOW_HIDDEN_FILES, logger
+from core import library_names
 from core.file_utils import fix_file_ownership
 from core.history import history, create_batch_metadata_action
 from core.metadata.mutagen_handler import mutagen_handler
@@ -161,6 +162,8 @@ def _run():
         try:
             if scans % REDISCOVER_EVERY == 0:
                 discover()
+                # Same library walk cadence keeps the reciter-name suggestions current
+                library_names.refresh()
             scan_once()
         except Exception:
             logger.exception("Folder rule scan failed")

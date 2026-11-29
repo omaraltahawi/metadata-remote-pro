@@ -49,6 +49,8 @@ Multi-architecture Docker images available for x86_64, ARM64, and ARMv7.
 - **Direct editing** - Rename files and folders without leaving the interface
 - **Format support** - MP3, FLAC, OGG, OPUS, M4A, M4B, WMA, WAV, and WavPack
 - **Album art control** - Upload, preview, delete, and bulk apply artwork with automatic corruption repair
+- **Track numbers from surah names** - Reads the surah name in each filename (e.g. `سورة الملك - المنشاوي.mp3`) and sets the track number to the surah's number, for a whole folder at once
+- **Consistent reciter names** - Suggests artist names already used in your library, so a reciter is spelled the same way everywhere
 - **Folder rules** - Give a folder fixed album, artist, genre or year values, and every file in it (including files you copy in later) gets them automatically
 - **Audio info** - Duration, sample rate, bit depth, channels, bitrate and size for every file
 - **Editing history** - Full undo/redo for up to 1000 operations, including bulk changes
@@ -123,6 +125,13 @@ When you click on an empty metadata field, Metadata Remote will:
 - **Apply to Folder**: Apply any field value to all files in the folder
 - **Album Art**: Upload once, apply to entire album folders
 - **Smart workflow**: Navigate → Edit → Apply to folder
+
+### Track Numbers From Surah Names
+- **Open a folder** and click 🔢 in the Files header to see the track number suggested for each file, taken from the surah named in the filename (or, if the filename has none, the title)
+- **Apply** sets them all at once. Files already numbered correctly are left alone, and the whole change can be undone from the editing history
+- **Arabic or English names**: `سورة البقرة`, `البقرة`, `Al-Baqarah`, `Surah Yaseen` and other common spellings all work
+- **No guessing**: a reciter name that contains a surah name (such as محمد or الرحمن) is ignored when the other files in the folder share it. When the surah is still unclear, the file is left without a suggestion
+- **One file**: clicking an empty Track # field suggests the same number
 
 ### Folder Rules
 - **Set a rule**: Open a folder and click 📌 in the Files header. Fill in any of Album, Album artist, Artist, Genre and Year, then save
@@ -208,6 +217,8 @@ docker run -d \
 | `PUID` | 1000 | User ID for file permissions |
 | `PGID` | 1000 | Group ID for file permissions |
 | `MUSIC_DIR` | /music | Internal container music path |
+| `SHOW_HIDDEN_FILES` | false | Show files whose names start with a dot |
+| `MUSICBRAINZ_LOOKUPS` | true | Set to `false` to keep suggestions local (no requests to MusicBrainz) |
 
 ### Port Configuration
 
@@ -256,6 +267,7 @@ docker-compose logs     # View logs for errors (for older Docker installations)
 ```
 
 ### Inference Not Working
+- MusicBrainz suggestions need `MUSICBRAINZ_LOOKUPS` left on (the default)
 - Ensure you have internet connectivity for MusicBrainz queries
 - Check browser console for errors
 - Try refreshing the page
