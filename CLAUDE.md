@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Metadata Remote (mdrm) is a web-based audio tag editor for headless servers. It has a Flask + Mutagen backend and a vanilla-JS frontend with no build step, and it ships as an Alpine Docker image. It edits files in place under `MUSIC_DIR` (default `/music`). This repo is a fork of `wow-signal-dev/metadata-remote`, so many URLs, the MusicBrainz User-Agent and the help modal still point upstream. It is AGPL-3.0, and every source file starts with the license header, which new files should copy.
+Metadata Remote (mdrm) is a web-based audio tag editor for headless servers. It has a Flask + Mutagen backend and a vanilla-JS frontend with no build step, and it ships as an Alpine Docker image. It edits files in place under `MUSIC_DIR` (default `/music`). This repo is a fork of `wow-signal-dev/metadata-remote`. Its own image is `ghcr.io/omaraltahawi/metadata-remote-pro` (built by CI from `main`), but many URLs, the MusicBrainz User-Agent and the help modal still point upstream. It is AGPL-3.0, and every source file starts with the license header, which new files should copy.
 
 ## Commands
 

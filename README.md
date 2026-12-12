@@ -14,7 +14,7 @@ Need to edit audio metadata on a headless server? Until now you had to either us
 
 ```bash
 # Download docker-compose.yml
-wget https://raw.githubusercontent.com/wow-signal-dev/metadata-remote/main/docker-compose.yml
+wget https://raw.githubusercontent.com/omaraltahawi/metadata-remote-pro/main/docker-compose.yml
 
 # Edit your music directory path
 nano docker-compose.yml  # Change /path/to/your/music:/music
@@ -156,7 +156,7 @@ When you click on an empty metadata field, Metadata Remote will:
 version: '3.8'
 services:
   metadata-remote:
-    image: ghcr.io/wow-signal-dev/metadata-remote:latest
+    image: ghcr.io/omaraltahawi/metadata-remote-pro:latest
     container_name: metadata-remote
     ports:
       - "8338:8338"
@@ -191,7 +191,7 @@ docker run -d \
   -v /your/music:/music \
   -e PUID=1000 \
   -e PGID=1000 \
-  ghcr.io/wow-signal-dev/metadata-remote:latest
+  ghcr.io/omaraltahawi/metadata-remote-pro:latest
 ```
 
 ## Use Cases
@@ -305,8 +305,8 @@ Contributions welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) for guidel
 
 ### Development Setup
 ```bash
-git clone https://github.com/wow-signal-dev/metadata-remote.git
-cd metadata-remote
+git clone https://github.com/omaraltahawi/metadata-remote-pro.git
+cd metadata-remote-pro
 # See CONTRIBUTING.md for local development setup
 ```
 
