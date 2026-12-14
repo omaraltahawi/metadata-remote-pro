@@ -60,7 +60,7 @@
                 return;
             }
             
-            // Load saved theme or default to dark
+            // Load saved theme or follow the system
             this.loadTheme();
             
             // Set up event listeners
@@ -74,13 +74,14 @@
          * Load theme from session storage
          */
         loadTheme() {
+            let savedTheme = null;
             try {
-                const savedTheme = sessionStorage.getItem(this.STORAGE_KEY);
-                this.currentTheme = savedTheme || this.DARK_THEME;
+                savedTheme = sessionStorage.getItem(this.STORAGE_KEY);
             } catch (e) {
-                // Fallback if sessionStorage is not available
-                this.currentTheme = this.DARK_THEME;
+                // sessionStorage not available: follow the system
             }
+            const systemDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            this.currentTheme = savedTheme || (systemDark ? this.DARK_THEME : this.LIGHT_THEME);
         },
         
         /**
@@ -103,24 +104,10 @@
             
             
             // Apply theme
-            if (this.currentTheme === this.LIGHT_THEME) {
-                root.setAttribute('data-theme', 'light');
-                this.checkboxElement.checked = true;
-                this.checkboxElement.setAttribute('aria-checked', 'true');
-            } else {
-                root.removeAttribute('data-theme');
-                this.checkboxElement.checked = false;
-                this.checkboxElement.setAttribute('aria-checked', 'false');
-            }
-            
-            // Update logo
-            const logo = document.getElementById('app-logo');
-            if (logo) {
-                const logoPath = this.currentTheme === this.LIGHT_THEME ? 
-                    '/static/mdrm-logo-light-theme.png' : 
-                    '/static/mdrm-logo-dark-theme.png';
-                logo.src = logoPath;
-            }
+            const isLight = this.currentTheme === this.LIGHT_THEME;
+            root.setAttribute('data-theme', isLight ? 'light' : 'dark');
+            this.checkboxElement.checked = isLight;
+            this.checkboxElement.setAttribute('aria-checked', String(isLight));
             
             // Update state
             if (window.MetadataRemote.State) {

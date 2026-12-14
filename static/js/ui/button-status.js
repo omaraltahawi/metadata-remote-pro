@@ -61,6 +61,8 @@
             // Check if this is an apply-field button (File/Folder buttons)
             const isApplyFieldBtn = button.classList.contains('apply-field-btn');
             
+            message = window.MetadataRemote.I18n.t(message);
+
             // Truncate very long messages
             const maxLength = 30;
             const displayMessage = message.length > maxLength ? 

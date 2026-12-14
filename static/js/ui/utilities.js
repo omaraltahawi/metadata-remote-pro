@@ -34,6 +34,8 @@
          */
         showStatus(message, type) {
             // Legacy function - kept for compatibility but hidden - status is now hidden by CSS
+            const t = window.MetadataRemote.I18n.t;
+            message = t(message);
             const status = document.getElementById('status');
             if (status) {
                 status.textContent = message;
@@ -42,7 +44,7 @@
             
             // For errors, also show an alert since the status element is hidden
             if (type === 'error') {
-                alert(`Error: ${message}`);
+                alert(`${t('Error')}: ${message}`);
             }
         },
     
@@ -81,73 +83,18 @@
         },
     
         /**
-         * Get emoji icon for file format
-         * @param {string} filename - The filename
-         * @returns {string} Emoji character
-         */
-        getFormatEmoji(filename) {
-            const ext = filename.split('.').pop().toLowerCase();
-            const FORMAT_EMOJIS = {
-                'mp3': '🎵',
-                'flac': '💿',
-                'm4a': '🎶',
-                'm4b': '📚',
-                'wav': '🌊',
-                'wma': '🪟',
-                'wv': '📦',
-                'ogg': '🎼',
-                'opus': '🎹'
-            };
-            return FORMAT_EMOJIS[ext] || '🎵';
-        },
-    
-        /**
          * Get format badge HTML with visual indicators
          * @param {string} filename - The filename
          * @returns {string} HTML string for format badge
          */
         getFormatBadge(filename) {
             const ext = filename.split('.').pop().toUpperCase();
-            const lossless = ['FLAC', 'WAV', 'WV', 'OGG', 'OPUS'];
-            const limitedMetadata = ['WAV', 'WV'];
-            const noAlbumArt = ['WAV', 'WV'];
-            
-            const isLossless = lossless.includes(ext);
-            const hasLimitations = limitedMetadata.includes(ext) || noAlbumArt.includes(ext);
-            
-            // Check for audiobook format
-            const isAudiobook = ext === 'M4B';
-            
-            let badgeHtml = `<span style="
-                font-size: 0.7rem;
-                padding: 0.2rem 0.4rem;
-                border-radius: 4px;
-                background: ${isAudiobook ? 'rgba(139, 92, 246, 0.2)' : (isLossless ? 'rgba(74, 222, 128, 0.2)' : 'rgba(255, 169, 77, 0.2)')};
-                color: ${isAudiobook ? '#8b5cf6' : (isLossless ? '#4ade80' : '#ffa94d')};
-                margin-left: 0.5rem;
-                font-weight: 500;
-            ">${ext}</span>`;
-            
-            if (hasLimitations) {
-                const limitations = [];
-                if (limitedMetadata.includes(ext)) {
-                    limitations.push('limited metadata');
-                }
-                if (noAlbumArt.includes(ext)) {
-                    limitations.push('no album art');
-                }
-                
-                badgeHtml += `<span style="
-                    font-size: 0.65rem;
-                    padding: 0.15rem 0.3rem;
-                    border-radius: 4px;
-                    background: rgba(255, 107, 107, 0.2);
-                    color: #ff6b6b;
-                    margin-left: 0.3rem;
-                    font-weight: 400;
-                " title="${limitations.join(', ')}">⚠</span>`;
+            let badgeHtml = `<span class="format-badge">${ext}</span>`;
+            // WAV and WavPack: few standard fields and no embedded art
+            if (ext === 'WAV' || ext === 'WV') {
+                const note = window.MetadataRemote.I18n.t('limited metadata, no album art');
+                badgeHtml += `<span class="format-warn" title="${note}" aria-label="${note}">⚠</span>`;
             }
-            
             return badgeHtml;
         },
 

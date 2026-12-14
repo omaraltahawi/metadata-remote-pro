@@ -25,6 +25,7 @@
     
     // Import dependencies
     const State = window.MetadataRemote.State;
+    const t = window.MetadataRemote.I18n.t;
     // Note: FieldEditModal is loaded after this script, so we'll access it dynamically
     
     /**
@@ -249,7 +250,7 @@
             button.className = 'oversized-field-button';
             button.setAttribute('data-field', fieldId);
             button.setAttribute('data-value', currentValue);
-            button.textContent = 'Click to view/edit';
+            button.textContent = t('Click to view/edit');
             
             // Add click handler to button
             button.addEventListener('click', (e) => {
@@ -327,7 +328,7 @@
                     isDynamic = true;
                     const dynamicFieldInfo = window.MetadataRemote.Metadata.Editor.dynamicFields.get(fieldId);
                     if (dynamicFieldInfo) {
-                        placeholder = `Enter ${dynamicFieldInfo.display_name}`;
+                        placeholder = t('Enter {name}', { name: dynamicFieldInfo.display_name });
                     }
                 }
             }

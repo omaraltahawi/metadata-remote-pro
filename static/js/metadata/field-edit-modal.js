@@ -25,6 +25,7 @@
     
     // Import dependencies
     const State = window.MetadataRemote.State;
+    const t = window.MetadataRemote.I18n.t;
     const API = window.MetadataRemote.API;
     const ButtonStatus = window.MetadataRemote.UI.ButtonStatus;
     
@@ -280,7 +281,7 @@
                                 placeholder = fieldInfo.placeholder;
                             } else if (this.currentFieldInfo) {
                                 // Dynamic field
-                                placeholder = `Enter ${this.currentFieldInfo.display_name || this.currentField}`;
+                                placeholder = t('Enter {name}', { name: this.currentFieldInfo.display_name || this.currentField });
                             }
                         }
                         input.placeholder = placeholder;

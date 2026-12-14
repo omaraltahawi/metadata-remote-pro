@@ -28,6 +28,7 @@
     
     // Create shortcuts
     const State = window.MetadataRemote.State;
+    const t = window.MetadataRemote.I18n.t;
     const API = window.MetadataRemote.API;
     const UIUtils = window.MetadataRemote.UI.Utilities;
     const ButtonStatus = window.MetadataRemote.UI.ButtonStatus;
@@ -45,15 +46,15 @@
     
     // Standard fields info for other modules to access
     const standardFieldsInfo = {
-        'title': { display: 'Title', placeholder: 'Enter title' },
-        'artist': { display: 'Artist', placeholder: 'Enter artist' },
-        'album': { display: 'Album', placeholder: 'Enter album' },
-        'albumartist': { display: 'Album Artist', placeholder: 'Enter album artist' },
-        'composer': { display: 'Composer', placeholder: 'Enter composer' },
-        'genre': { display: 'Genre', placeholder: 'Enter genre' },
-        'track': { display: 'Track #', placeholder: 'Enter track number', group: 'numbers' },
-        'disc': { display: 'Disc #', placeholder: 'Enter CD number', group: 'numbers' },
-        'date': { display: 'Year', placeholder: 'Enter year', group: 'numbers' }
+        'title': { display: t('Title'), placeholder: t('Enter title') },
+        'artist': { display: t('Artist'), placeholder: t('Enter artist') },
+        'album': { display: t('Album'), placeholder: t('Enter album') },
+        'albumartist': { display: t('Album Artist'), placeholder: t('Enter album artist') },
+        'composer': { display: t('Composer'), placeholder: t('Enter composer') },
+        'genre': { display: t('Genre'), placeholder: t('Enter genre') },
+        'track': { display: t('Track #'), placeholder: t('Enter track number'), group: 'numbers' },
+        'disc': { display: t('Disc #'), placeholder: t('Enter CD number'), group: 'numbers' },
+        'date': { display: t('Year'), placeholder: t('Enter year'), group: 'numbers' }
     };
     
     // HTML escape function to prevent XSS and display issues
@@ -171,7 +172,7 @@
             if (newFieldNameInput) {
                 newFieldNameInput.addEventListener('input', (e) => {
                     if (e.target.value.length > 50) {
-                        e.target.setCustomValidity('Field name must be 50 characters or less');
+                        e.target.setCustomValidity(t('Field name must be 50 characters or less'));
                         e.target.classList.add('invalid');
                     } else {
                         e.target.setCustomValidity('');
@@ -431,7 +432,7 @@
                     applyFolderBtn.style.display = 'none';
                 } else {
                     State.currentAlbumArt = null;
-                    artDisplay.innerHTML = '<div class="album-art-placeholder">No album art</div>';
+                    artDisplay.innerHTML = `<div class="album-art-placeholder">${t('No album art')}</div>`;
                     deleteBtn.style.display = 'none';
                     saveImageBtn.style.display = 'none';
                     applyFolderBtn.style.display = 'none';
@@ -633,13 +634,13 @@
                 // Override display names for M4B files
                 if (isM4B) {
                     if (field === 'albumartist') {
-                        info = { ...info, display: 'Author (Album Artist)' };
+                        info = { ...info, display: t('Author (Album Artist)') };
                     } else if (field === 'artist') {
-                        info = { ...info, display: 'Author (Artist)' };
+                        info = { ...info, display: t('Author (Artist)') };
                     } else if (field === 'composer') {
-                        info = { ...info, display: 'Narrator (Composer)' };
+                        info = { ...info, display: t('Narrator (Composer)') };
                     } else if (field === 'album') {
-                        info = { ...info, display: 'Book Title (Album)' };
+                        info = { ...info, display: t('Book Title (Album)') };
                     }
                 }
                 
@@ -682,7 +683,7 @@
             let fieldElement;
             if (isOversized) {
                 fieldElement = `<button type="button" id="${field}" class="oversized-field-button" 
-                                       data-field="${field}" data-value="${escapeHtml(value || '')}">Click to view/edit</button>`;
+                                       data-field="${field}" data-value="${escapeHtml(value || '')}">${t('Click to view/edit')}</button>`;
             } else {
                 fieldElement = `<input type="text" id="${field}" placeholder="${info.placeholder}" 
                                       data-field="${field}" value="${escapeHtml(value || '')}" readonly data-editing="false">`;
@@ -708,23 +709,23 @@
                         </div>
                     </div>
                     <div class="apply-field-controls" data-field="${field}">
-                        <span class="apply-field-label">Apply to</span>
+                        <span class="apply-field-label">${t('Apply to')}</span>
                         <button type="button" class="apply-field-btn apply-file-btn btn-status" 
                                 data-field="${field}" onclick="saveFieldToFile('${field.replace(/'/g, "\\'")}')">
-                            <span class="btn-status-content">File</span>
+                            <span class="btn-status-content">${t('File')}</span>
                             <span class="btn-status-message"></span>
                         </button>
                         <button type="button" class="apply-field-btn apply-folder-btn-new btn-status" 
                                 data-field="${field}" onclick="window.MetadataRemote.Metadata.Editor.showFolderConfirmation('${field.replace(/'/g, "\\'")}');">
-                            <span class="btn-status-content">Folder</span>
+                            <span class="btn-status-content">${t('Folder')}</span>
                             <span class="btn-status-message"></span>
                         </button>
                         <div class="folder-confirmation" data-field="${field}" style="display: none;">
-                            <span class="confirm-text">Apply to folder?</span>
+                            <span class="confirm-text">${t('Apply to folder?')}</span>
                             <button type="button" class="confirm-yes" 
-                                    onclick="window.MetadataRemote.Metadata.Editor.confirmFolderApply('${field.replace(/'/g, "\\'")}');">Yes</button>
+                                    onclick="window.MetadataRemote.Metadata.Editor.confirmFolderApply('${field.replace(/'/g, "\\'")}');">${t('Yes')}</button>
                             <button type="button" class="confirm-no" 
-                                    onclick="window.MetadataRemote.Metadata.Editor.cancelFolderApply('${field.replace(/'/g, "\\'")}');">No</button>
+                                    onclick="window.MetadataRemote.Metadata.Editor.cancelFolderApply('${field.replace(/'/g, "\\'")}');">${t('No')}</button>
                         </div>
                     </div>
                 </div>
@@ -831,12 +832,12 @@
                         <div class="apply-field-controls" data-field="${field}">
                             <button type="button" class="apply-field-btn apply-file-btn btn-status" 
                                     data-field="${field}" onclick="saveFieldToFile('${field}')">
-                                <span class="btn-status-content">File</span>
+                                <span class="btn-status-content">${t('File')}</span>
                                 <span class="btn-status-message"></span>
                             </button>
                             <button type="button" class="apply-field-btn apply-folder-btn-new btn-status" 
                                     data-field="${field}" onclick="applyFieldToFolder('${field}')">
-                                <span class="btn-status-content">Folder</span>
+                                <span class="btn-status-content">${t('Folder')}</span>
                                 <span class="btn-status-message"></span>
                             </button>
                         </div>
@@ -916,11 +917,11 @@
             let fieldElement;
             if (isOversized) {
                 fieldElement = `<button type="button" id="dynamic-${safeId}" class="oversized-field-button" 
-                                       data-field="${escapeHtml(fieldId)}" data-value="${escapeHtml(fieldInfo.value || '')}">Click to view/edit</button>`;
+                                       data-field="${escapeHtml(fieldId)}" data-value="${escapeHtml(fieldInfo.value || '')}">${t('Click to view/edit')}</button>`;
             } else {
                 fieldElement = `<input type="text" 
                                      id="dynamic-${safeId}" 
-                                     placeholder="${fieldInfo.is_editable ? escapeHtml(`Enter ${fieldInfo.display_name}`) : ''}"
+                                     placeholder="${fieldInfo.is_editable ? escapeHtml(t('Enter {name}', { name: fieldInfo.display_name })) : ''}"
                                      data-field="${escapeHtml(fieldId)}"
                                      data-dynamic="true"
                                      data-editing="false"
@@ -951,25 +952,25 @@
                     </div>
                     ${fieldInfo.is_editable ? `
                         <div class="apply-field-controls" data-field="${escapeHtml(fieldId)}">
-                            <span class="apply-field-label">Apply to</span>
+                            <span class="apply-field-label">${t('Apply to')}</span>
                             <button type="button" class="apply-field-btn apply-file-btn btn-status" 
                                     data-field="${escapeHtml(fieldId)}" 
                                     onclick="saveFieldToFile(this.getAttribute('data-field'))">
-                                <span class="btn-status-content">File</span>
+                                <span class="btn-status-content">${t('File')}</span>
                                 <span class="btn-status-message"></span>
                             </button>
                             <button type="button" class="apply-field-btn apply-folder-btn-new btn-status" 
                                     data-field="${escapeHtml(fieldId)}" 
                                     onclick="window.MetadataRemote.Metadata.Editor.showFolderConfirmation(this.getAttribute('data-field'));">
-                                <span class="btn-status-content">Folder</span>
+                                <span class="btn-status-content">${t('Folder')}</span>
                                 <span class="btn-status-message"></span>
                             </button>
                             <div class="folder-confirmation" data-field="${escapeHtml(fieldId)}" style="display: none;">
-                                <span class="confirm-text">Apply to folder?</span>
+                                <span class="confirm-text">${t('Apply to folder?')}</span>
                                 <button type="button" class="confirm-yes" 
-                                        onclick="window.MetadataRemote.Metadata.Editor.confirmFolderApply(this.parentElement.getAttribute('data-field'));">Yes</button>
+                                        onclick="window.MetadataRemote.Metadata.Editor.confirmFolderApply(this.parentElement.getAttribute('data-field'));">${t('Yes')}</button>
                                 <button type="button" class="confirm-no" 
-                                        onclick="window.MetadataRemote.Metadata.Editor.cancelFolderApply(this.parentElement.getAttribute('data-field'));">No</button>
+                                        onclick="window.MetadataRemote.Metadata.Editor.cancelFolderApply(this.parentElement.getAttribute('data-field'));">${t('No')}</button>
                             </div>
                         </div>
                     ` : ''}
@@ -992,7 +993,7 @@
                 } else {
                     // Input - handle based on field type
                     if (fieldInfo.field_type === 'binary') {
-                        element.value = 'Unsupported Content type';
+                        element.value = t('Unsupported Content type');
                         element.style.color = '#999';
                         element.style.fontStyle = 'italic';
                     } else if (fieldInfo.is_editable) {
@@ -1711,15 +1712,15 @@
             } else if (standardFields.includes(fieldId)) {
                 // Use proper display name for standard fields
                 const fieldNames = {
-                    'title': 'Title',
-                    'artist': 'Artist',
-                    'album': 'Album',
-                    'albumartist': 'Album Artist',
-                    'date': 'Year',
-                    'genre': 'Genre',
-                    'composer': 'Composer',
-                    'track': 'Track #',
-                    'disc': 'Disc #'
+                    'title': t('Title'),
+                    'artist': t('Artist'),
+                    'album': t('Album'),
+                    'albumartist': t('Album Artist'),
+                    'date': t('Year'),
+                    'genre': t('Genre'),
+                    'composer': t('Composer'),
+                    'track': t('Track #'),
+                    'disc': t('Disc #')
                 };
                 fieldName = fieldNames[fieldId] || fieldId;
             }
@@ -1728,13 +1729,13 @@
             const truncatedName = fieldName.length > 20 ? fieldName.substring(0, 20) + '...' : fieldName;
             
             // Determine confirmation text based on field type
-            const confirmText = isGroupedField ? 'Delete from:' : 'Delete field from:';
+            const confirmText = t(isGroupedField ? 'Delete from:' : 'Delete field from:');
             
             // Update confirmation UI to show file/folder options
             confirmUI.innerHTML = `
                 <span class="confirm-text">${confirmText}</span>
-                <button type="button" class="inline-choice-btn inline-choice-file" onclick="window.MetadataRemote.Metadata.Editor.deleteFromFile('${fieldId.replace(/'/g, "\\'").replace(/"/g, "&quot;")}')">file</button>
-                <button type="button" class="inline-choice-btn inline-choice-folder" onclick="window.MetadataRemote.Metadata.Editor.confirmBatchDelete('${fieldId.replace(/'/g, "\\'").replace(/"/g, "&quot;")}')">folder</button>
+                <button type="button" class="inline-choice-btn inline-choice-file" onclick="window.MetadataRemote.Metadata.Editor.deleteFromFile('${fieldId.replace(/'/g, "\\'").replace(/"/g, "&quot;")}')">${t('file')}</button>
+                <button type="button" class="inline-choice-btn inline-choice-folder" onclick="window.MetadataRemote.Metadata.Editor.confirmBatchDelete('${fieldId.replace(/'/g, "\\'").replace(/"/g, "&quot;")}')">${t('folder')}</button>
             `;
             
             // Focus on safer option

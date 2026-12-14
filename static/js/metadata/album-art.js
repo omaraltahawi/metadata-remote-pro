@@ -28,6 +28,7 @@
     
     // Create shortcuts
     const State = window.MetadataRemote.State;
+    const t = window.MetadataRemote.I18n.t;
     const API = window.MetadataRemote.API;
     const UIUtils = window.MetadataRemote.UI.Utilities;
     const ButtonStatus = window.MetadataRemote.UI.ButtonStatus;
@@ -162,7 +163,7 @@
                     State.currentAlbumArt = null;
                     
                     const artDisplay = document.getElementById('art-display');
-                    artDisplay.innerHTML = '<div class="album-art-placeholder">No album art</div>';
+                    artDisplay.innerHTML = `<div class="album-art-placeholder">${t('No album art')}</div>`;
                     document.querySelector('.delete-art-btn').style.display = 'none';
                     document.querySelector('.save-image-btn').style.display = 'none';
                     document.querySelector('.apply-folder-btn').style.display = 'none';

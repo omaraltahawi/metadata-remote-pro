@@ -28,6 +28,7 @@
     
     // Create shortcuts
     const State = window.MetadataRemote.State;
+    const t = window.MetadataRemote.I18n.t;
     const API = window.MetadataRemote.API;
     const UIUtils = window.MetadataRemote.UI.Utilities;
     
@@ -57,7 +58,7 @@
                 this.updateHistoryList();
             } catch (err) {
                 console.error('Error loading history:', err);
-                document.getElementById('history-list').innerHTML = '<div class="history-error">Error loading history</div>';
+                document.getElementById('history-list').innerHTML = `<div class="history-error">${t('Error loading history')}</div>`;
             }
         },
         
@@ -69,7 +70,7 @@
             historyList.innerHTML = '';
             
             if (State.historyActions.length === 0) {
-                historyList.innerHTML = '<div class="history-loading">No editing history yet</div>';
+                historyList.innerHTML = `<div class="history-loading">${t('No editing history yet')}</div>`;
                 return;
             }
             
@@ -97,7 +98,7 @@
                 
                 const typeDiv = document.createElement('div');
                 typeDiv.className = 'history-item-type';
-                typeDiv.textContent = action.action_type.replace(/_/g, ' ');
+                typeDiv.textContent = t(action.action_type.replace(/_/g, ' '));
                 
                 item.appendChild(timeDiv);
                 item.appendChild(descDiv);
@@ -111,7 +112,7 @@
                     const undoBtn = document.createElement('button');
                     undoBtn.className = 'history-btn undo-btn btn-status';
                     undoBtn.id = 'undo-btn';
-                    undoBtn.innerHTML = '<span class="btn-status-content">↶ Undo</span><span class="btn-status-message"></span>';
+                    undoBtn.innerHTML = `<span class="btn-status-content">↶ ${t('Undo')}</span><span class="btn-status-message"></span>`;
                     undoBtn.disabled = action.is_undone || State.processingUndoActionId === action.id;
                     undoBtn.onclick = (e) => {
                         e.stopPropagation();
@@ -125,7 +126,7 @@
                     const redoBtn = document.createElement('button');
                     redoBtn.className = 'history-btn redo-btn btn-status';
                     redoBtn.id = 'redo-btn';
-                    redoBtn.innerHTML = '<span class="btn-status-content">↷ Redo</span><span class="btn-status-message"></span>';
+                    redoBtn.innerHTML = `<span class="btn-status-content">↷ ${t('Redo')}</span><span class="btn-status-message"></span>`;
                     redoBtn.disabled = !action.is_undone || State.processingRedoActionId === action.id;
                     redoBtn.onclick = (e) => {
                         e.stopPropagation();
@@ -166,7 +167,7 @@
                 this.displayHistoryDetails(details);
             } catch (err) {
                 console.error('Error loading action details:', err);
-                document.getElementById('history-details').innerHTML = '<div class="history-error">Error loading details</div>';
+                document.getElementById('history-details').innerHTML = `<div class="history-error">${t('Error loading details')}</div>`;
             }
         },
         
@@ -183,10 +184,10 @@
             typeSection.className = 'history-detail-section';
             const typeLabel = document.createElement('div');
             typeLabel.className = 'history-detail-label';
-            typeLabel.textContent = 'Action Type';
+            typeLabel.textContent = t('Action Type');
             const typeValue = document.createElement('div');
             typeValue.className = 'history-detail-value';
-            typeValue.textContent = details.action_type.replace(/_/g, ' ');
+            typeValue.textContent = t(details.action_type.replace(/_/g, ' '));
             typeSection.appendChild(typeLabel);
             typeSection.appendChild(typeValue);
             detailsContainer.appendChild(typeSection);
@@ -196,7 +197,7 @@
             filesSection.className = 'history-detail-section';
             const filesLabel = document.createElement('div');
             filesLabel.className = 'history-detail-label';
-            filesLabel.textContent = `Files Affected (${details.file_count})`;
+            filesLabel.textContent = t(`Files Affected (${details.file_count})`);
             filesSection.appendChild(filesLabel);
             
             if (details.file_count === 1) {
@@ -233,7 +234,7 @@
                 fieldSection.className = 'history-detail-section';
                 const fieldLabel = document.createElement('div');
                 fieldLabel.className = 'history-detail-label';
-                fieldLabel.textContent = `Field: ${details.field}`;
+                fieldLabel.textContent = t('Field: {name}', { name: details.field });
                 fieldSection.appendChild(fieldLabel);
                 detailsContainer.appendChild(fieldSection);
             }
@@ -244,7 +245,7 @@
                 changesSection.className = 'history-detail-section';
                 const changesLabel = document.createElement('div');
                 changesLabel.className = 'history-detail-label';
-                changesLabel.textContent = 'Changes';
+                changesLabel.textContent = t('Changes');
                 changesSection.appendChild(changesLabel);
                 
                 const changesList = document.createElement('div');
@@ -288,7 +289,7 @@
                 if (details.more_files) {
                     const moreDiv = document.createElement('div');
                     moreDiv.className = 'history-more-files';
-                    moreDiv.textContent = `...and ${details.more_files} more files`;
+                    moreDiv.textContent = t(`...and ${details.more_files} more files`);
                     changesSection.appendChild(moreDiv);
                 }
                 
@@ -301,7 +302,7 @@
                 renameSection.className = 'history-detail-section';
                 const renameLabel = document.createElement('div');
                 renameLabel.className = 'history-detail-label';
-                renameLabel.textContent = 'Rename Details';
+                renameLabel.textContent = t('Rename Details');
                 renameSection.appendChild(renameLabel);
                 
                 const renameValues = document.createElement('div');
@@ -333,17 +334,17 @@
                 artSection.className = 'history-detail-section';
                 const artLabel = document.createElement('div');
                 artLabel.className = 'history-detail-label';
-                artLabel.textContent = 'Album Art Change';
+                artLabel.textContent = t('Album Art Change');
                 artSection.appendChild(artLabel);
                 
                 const artValue = document.createElement('div');
                 artValue.className = 'history-detail-value';
                 if (details.has_old_art && details.has_new_art) {
-                    artValue.textContent = 'Replaced existing album art';
+                    artValue.textContent = t('Replaced existing album art');
                 } else if (!details.has_old_art && details.has_new_art) {
-                    artValue.textContent = 'Added new album art';
+                    artValue.textContent = t('Added new album art');
                 } else if (details.has_old_art && !details.has_new_art) {
-                    artValue.textContent = 'Removed album art';
+                    artValue.textContent = t('Removed album art');
                 }
                 artSection.appendChild(artValue);
                 detailsContainer.appendChild(artSection);
@@ -532,14 +533,14 @@
          * Clear all history
          */
         async clearHistory() {
-            if (!confirm('Are you sure you want to clear all editing history? This action cannot be undone.')) {
+            if (!confirm(t('Are you sure you want to clear all editing history? This action cannot be undone.'))) {
                 return;
             }
             
             const button = document.querySelector('.history-clear-btn');
             const originalContent = button.innerHTML;
             button.disabled = true;
-            button.innerHTML = '<span class="spinner"></span> Clearing...';
+            button.innerHTML = `<span class="spinner"></span> ${t('Clearing...')}`;
             
             try {
                 const result = await API.clearHistory();
@@ -549,7 +550,7 @@
                     State.historyActions = [];
                     State.selectedHistoryAction = null;
                     this.updateHistoryList();
-                    document.getElementById('history-details').innerHTML = '<div class="history-details-empty">Select an action to view details</div>';
+                    document.getElementById('history-details').innerHTML = `<div class="history-details-empty">${t('Select an action to view details')}</div>`;
                 } else {
                     showStatusCallback(result.error || 'Failed to clear history', 'error');
                 }

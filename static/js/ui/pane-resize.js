@@ -90,7 +90,7 @@
             const files = document.querySelector('.files');
 
             const containerWidth = container.offsetWidth;
-            const deltaX = e.clientX - State.startX;
+            const deltaX = (e.clientX - State.startX) * (document.dir === 'rtl' ? -1 : 1);  // panes run right to left in Arabic
             const deltaPercent = (deltaX / containerWidth) * 100;
 
             if (State.currentDivider === 'divider1') {
@@ -172,7 +172,7 @@
             const historyDetails = document.querySelector('.history-details');
             
             const contentWidth = historyContent.offsetWidth;
-            const deltaX = e.clientX - State.startX;
+            const deltaX = (e.clientX - State.startX) * (document.dir === 'rtl' ? -1 : 1);  // panes run right to left in Arabic
             const deltaPercent = (deltaX / contentWidth) * 100;
             
             const newListWidth = Math.max(30, Math.min(70, State.startHistoryListWidth + deltaPercent));

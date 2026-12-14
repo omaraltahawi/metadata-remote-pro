@@ -28,6 +28,7 @@
     
     // Create shortcuts
     const State = window.MetadataRemote.State;
+    const t = window.MetadataRemote.I18n.t;
     const API = window.MetadataRemote.API;
     const UIUtils = window.MetadataRemote.UI.Utilities;
     
@@ -161,7 +162,7 @@
         async loadTree() {
             try {
                 // Set loading state
-                document.getElementById('folder-count').textContent = '(loading...)';
+                document.getElementById('folder-count').textContent = t('(loading...)');
                 
                 const data = await API.loadTree();
                 State.treeData[''] = data.items;
@@ -172,7 +173,7 @@
                 console.error('Error loading tree:', err);
                 UIUtils.showStatus('Error loading folders', 'error');
                 // Set error state
-                document.getElementById('folder-count').textContent = '(error)';
+                document.getElementById('folder-count').textContent = t('(error)');
             }
         },
 
@@ -285,8 +286,8 @@
 
             const content = document.createElement('div');
             content.className = 'tree-item-content';
-            content.style.paddingLeft = '1.25rem';
-            content.title = 'Files directly in the music folder';
+            content.style.paddingInlineStart = '0.625rem';
+            content.title = t('Files directly in the music folder');
 
             const icon = document.createElement('span');
             icon.className = 'tree-icon';
@@ -338,7 +339,7 @@
             
             const content = document.createElement('div');
             content.className = 'tree-item-content';
-            content.style.paddingLeft = `${level * 1.5 + 1.25}rem`;
+            content.style.paddingInlineStart = `${level * 1.125 + 0.625}rem`;
             // Badge is drawn by CSS: rename finds the name with span:last-child
             content.classList.toggle('has-rule', !!item.hasRule);
 
@@ -486,7 +487,7 @@
                 date: 'Date Modified',
                 size: 'Size'
             };
-            sortBtn.title = `Sort by: ${fieldNames[State.foldersSort.method] || 'Name'}`;
+            sortBtn.title = t(`Sort by: ${fieldNames[State.foldersSort.method] || 'Name'}`);
             
             // Update direction indicator
             sortIndicator.textContent = State.foldersSort.direction === 'asc' ? '▲' : '▼';
@@ -549,13 +550,13 @@
             const saveBtn = document.createElement('button');
             saveBtn.className = 'tree-rename-save tree-rename-btn btn-status';
             saveBtn.innerHTML = '<span class="btn-status-content">✓</span><span class="btn-status-message"></span>';
-            saveBtn.title = 'Save folder name';
+            saveBtn.title = t('Save folder name');
             
             // Create cancel button
             const cancelBtn = document.createElement('button');
             cancelBtn.className = 'tree-rename-cancel tree-rename-btn';
             cancelBtn.innerHTML = '✕'; // Use consistent symbol
-            cancelBtn.title = 'Cancel rename';
+            cancelBtn.title = t('Cancel rename');
             
             editContainer.appendChild(input);
             editContainer.appendChild(saveBtn);

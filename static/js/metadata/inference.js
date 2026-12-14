@@ -28,6 +28,7 @@
     
     // Create shortcuts
     const State = window.MetadataRemote.State;
+    const t = window.MetadataRemote.I18n.t;
     const API = window.MetadataRemote.API;
     
     window.MetadataRemote.Metadata.Inference = {
@@ -131,7 +132,7 @@
                     loading.classList.remove('active');
                     
                     // Show error state
-                    suggestions.innerHTML = '<div class="no-suggestions">Error loading suggestions</div>';
+                    suggestions.innerHTML = `<div class="no-suggestions">${t('Error loading suggestions')}</div>`;
                     suggestions.classList.add('active');
                     
                     setTimeout(() => {
@@ -153,7 +154,7 @@
             container.innerHTML = '';
             
             if (!suggestions || suggestions.length === 0) {
-                container.innerHTML = '<div class="no-suggestions">No suggestions available</div>';
+                container.innerHTML = `<div class="no-suggestions">${t('No suggestions available')}</div>`;
             } else {
                 suggestions.forEach(suggestion => {
                     const item = document.createElement('div');

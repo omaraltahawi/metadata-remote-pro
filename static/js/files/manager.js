@@ -28,6 +28,7 @@
     
     // Create shortcuts
     const State = window.MetadataRemote.State;
+    const t = window.MetadataRemote.I18n.t;
     const API = window.MetadataRemote.API;
     const UIUtils = window.MetadataRemote.UI.Utilities;
     const AudioPlayer = window.MetadataRemote.Audio.Player;
@@ -137,7 +138,7 @@
         async previewSurahTracks() {
             const list = document.getElementById('surah-track-list');
             const button = document.getElementById('surah-track-apply');
-            list.textContent = 'Reading filenames...';
+            list.textContent = t('Reading filenames...');
             button.disabled = true;
             try {
                 const data = await API.previewSurahTracks(State.currentPath);
@@ -148,22 +149,22 @@
                     name.textContent = file.file;
                     const result = document.createElement('span');
                     if (!file.track) {
-                        result.textContent = 'no surah name found';
+                        result.textContent = t('no surah name found');
                         result.className = 'surah-track-none';
                     } else {
                         result.textContent = `${file.track} · ${file.surah}` + (file.changed ? '' : ' ✓');
                         result.className = file.changed ? 'surah-track-new' : 'surah-track-same';
-                        result.title = file.changed ? `Track is "${file.current || 'empty'}" now` : 'Already set';
+                        result.title = file.changed ? t('Track is "{v}" now', { v: file.current || t('empty') }) : t('Already set');
                     }
                     list.append(name, result);
                 });
                 const count = data.files.filter(f => f.changed).length;
                 button.querySelector('.btn-status-content').textContent =
-                    count ? `Set ${count} track number(s)` : 'Nothing to change';
+                    t(count ? `Set ${count} track number(s)` : 'Nothing to change');
                 button.disabled = count === 0;
                 (count ? button : document.querySelector('#surah-track-panel [data-panel-close]')).focus();
             } catch (err) {
-                list.textContent = err.message || 'Error reading the folder';
+                list.textContent = err.message || t('Error reading the folder');
             }
         },
 
@@ -203,9 +204,9 @@
             if (!button) return;
             const values = Object.values(State.currentRule);
             button.classList.toggle('active', values.length > 0);
-            button.title = values.length
+            button.title = t(values.length
                 ? `Folder rule: ${values.join(', ')}`
-                : 'Folder rule: tag every file in this folder';
+                : 'Folder rule: tag every file in this folder');
         },
 
         /**
@@ -386,7 +387,7 @@
                 type: 'Type',
                 size: 'Size'
             };
-            sortBtn.title = `Sort by: ${fieldNames[State.filesSort.method] || 'Name'}`;
+            sortBtn.title = t(`Sort by: ${fieldNames[State.filesSort.method] || 'Name'}`);
             
             // Update direction indicator
             sortIndicator.textContent = State.filesSort.direction === 'asc' ? '▲' : '▼';
@@ -427,7 +428,7 @@
          */
         async loadFiles(folderPath) {
             State.currentPath = folderPath;
-            document.getElementById('file-count').textContent = '(loading...)';
+            document.getElementById('file-count').textContent = t('(loading...)');
             
             AudioPlayer.stopPlayback();
             
@@ -454,7 +455,7 @@
                 State.currentRule = {};
                 this.updateRuleButton();
                 UIUtils.showStatus('Error loading files', 'error');
-                document.getElementById('file-count').textContent = '(error)';
+                document.getElementById('file-count').textContent = t('(error)');
             }
         },
         
@@ -519,9 +520,8 @@
             
             if (!State.currentFiles || State.currentFiles.length === 0) {
                 const li = document.createElement('li');
-                li.textContent = 'No audio files found';
-                li.style.color = '#999';
-                li.style.cursor = 'default';
+                li.textContent = t('No audio files found');
+                li.className = 'file-list-empty';
                 list.appendChild(li);
                 return;
             }
@@ -551,9 +551,7 @@
                 fileInfo.className = 'file-info';
                 
                 const nameDiv = document.createElement('div');
-                const formatEmoji = UIUtils.getFormatEmoji(file.name);
-                const musicIcon = document.createTextNode(formatEmoji + ' ');
-                nameDiv.appendChild(musicIcon);
+                nameDiv.className = 'file-name';
                 nameDiv.appendChild(document.createTextNode(file.name));
                 
                 // Add format badge
@@ -566,7 +564,6 @@
                 if (State.filesSort.method === 'date' || State.filesSort.method === 'size') {
                     const metaDiv = document.createElement('div');
                     metaDiv.className = 'file-meta';
-                    metaDiv.style.cssText = 'font-size: 0.75rem; color: #999; margin-top: 0.1rem;';
                     
                     if (State.filesSort.method === 'date' && file.date) {
                         metaDiv.textContent = this.formatDate(file.date);
@@ -595,7 +592,7 @@
                 if (isWMA) {
                     playButton.classList.add('disabled');
                     playButton.disabled = true;
-                    playButton.title = 'WMA playback not supported in browsers';
+                    playButton.title = t('WMA playback not supported in browsers');
                 } else {
                     playButton.onclick = (e) => {
                         e.stopPropagation();
@@ -744,7 +741,7 @@
                             if (!data.supportedFields.includes(field)) {
                                 input.disabled = true;
                                 input.style.opacity = '0.5';
-                                input.title = `${format.toUpperCase()} format does not support this field`;
+                                input.title = t(`${format.toUpperCase()} format does not support this field`);
                                 if (controls) {
                                     controls.style.display = 'none';
                                 }
@@ -774,14 +771,14 @@
                 
                 // Check if format supports album art
                 if (!formatLimitations.supportsAlbumArt) {
-                    artDisplay.innerHTML = `<div class="album-art-placeholder" style="opacity: 0.5;">Album art not supported for ${format.toUpperCase()}</div>`;
+                    artDisplay.innerHTML = `<div class="album-art-placeholder" style="opacity: 0.5;">${t(`Album art not supported for ${format.toUpperCase()}`)}</div>`;
                     if (deleteBtn) deleteBtn.style.display = 'none';
                     if (saveImageBtn) saveImageBtn.style.display = 'none';
                     if (applyFolderBtn) applyFolderBtn.style.display = 'none';
                     if (uploadBtn) {
                         uploadBtn.disabled = true;
                         uploadBtn.style.opacity = '0.5';
-                        uploadBtn.title = `${format.toUpperCase()} format does not support embedded album art`;
+                        uploadBtn.title = t(`${format.toUpperCase()} format does not support embedded album art`);
                     }
                 } else {
                     if (uploadBtn) {
@@ -805,7 +802,7 @@
                         if (saveImageBtn) saveImageBtn.style.display = 'none';
                         if (applyFolderBtn) applyFolderBtn.style.display = 'none';
                     } else {
-                        artDisplay.innerHTML = '<div class="album-art-placeholder">No album art</div>';
+                        artDisplay.innerHTML = `<div class="album-art-placeholder">${t('No album art')}</div>`;
                         if (deleteBtn) deleteBtn.style.display = 'none';
                         if (saveImageBtn) saveImageBtn.style.display = 'none';
                         if (applyFolderBtn) applyFolderBtn.style.display = 'none';
