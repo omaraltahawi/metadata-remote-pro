@@ -1359,6 +1359,20 @@ input:-webkit-autofill:focus {
     }
 }
 
+/* Title from filename: File / Folder (between the album art and the fields) */
+.title-from-filename {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 12px;
+    padding-inline: 16px;
+}
+
+.title-from-filename .apply-field-label {
+    margin-inline-end: 4px;
+}
+
 .album-art-placeholder {
     width: 96px;
     height: 96px;

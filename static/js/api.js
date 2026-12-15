@@ -146,6 +146,14 @@ window.MetadataRemote.API = {
         });
     },
 
+    async titleFromFilename(path) {
+        return this.call('/title-from-filename', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ path: path })
+        });
+    },
+
     // Inference operations
     async inferField(filepath, field) {
         return this.call(`/infer/${encodeURIComponent(filepath)}/${field}`);

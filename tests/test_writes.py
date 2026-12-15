@@ -17,6 +17,7 @@
 """Failed writes are reported, WAV INFO tags are read, root files are listed, audio info is sent."""
 import os
 import unittest
+import urllib.parse
 
 from support import MUSIC, make_wav  # sets MUSIC_DIR; must come before app imports
 from app import app
@@ -64,6 +65,42 @@ class WriteTest(unittest.TestCase):
         self.assertTrue(self.client.get('/tree/').get_json()['hasAudio'])
         names = [f['name'] for f in self.client.get('/files/').get_json()['files']]
         self.assertIn('root.wav', names)
+
+
+
+class TitleFromFilenameTest(unittest.TestCase):
+    def setUp(self):
+        self.client = app.test_client()
+
+    def title(self, rel):
+        return self.client.get('/metadata/' + urllib.parse.quote(rel)).get_json()['title']
+
+    def test_filename_rule(self):
+        from app import title_from_filename
+        for name, title in [('01 - Song.mp3', 'Song'), ('001 الفاتحة.wav', 'الفاتحة'), ('1. Intro.flac', 'Intro'),
+                            ('1984 - Live.mp3', '1984 - Live'), ('Surah Yasin.m4a', 'Surah Yasin'), ('001.mp3', '001')]:
+            self.assertEqual(title_from_filename(name), title, name)
+
+    def test_one_file(self):
+        make_wav(os.path.join(MUSIC, 'Titles1', '01 - الفاتحة.wav'))
+        make_wav(os.path.join(MUSIC, 'Titles1', '02 - البقرة.wav'))
+        result = self.client.post('/title-from-filename', json={'path': 'Titles1/01 - الفاتحة.wav'}).get_json()
+        self.assertEqual(result['filesUpdated'], 1)
+        self.assertEqual(self.title('Titles1/01 - الفاتحة.wav'), 'الفاتحة')
+        self.assertEqual(self.title('Titles1/02 - البقرة.wav'), '')  # the other file is left alone
+
+    def test_folder_skips_matching_titles_and_undoes(self):
+        make_wav(os.path.join(MUSIC, 'Titles2', '036 يس.wav'))
+        make_wav(os.path.join(MUSIC, 'Titles2', '067 الملك.wav'), info={'INAM': 'الملك'})
+        result = self.client.post('/title-from-filename', json={'path': 'Titles2'}).get_json()
+        self.assertEqual(result, {'status': 'success', 'filesUpdated': 1, 'errors': []})
+        self.assertEqual(self.title('Titles2/036 يس.wav'), 'يس')
+
+        self.client.post(f"/history/{history.get_all_actions()[0]['id']}/undo")
+        self.assertEqual(self.title('Titles2/036 يس.wav'), '')
+
+    def test_missing_file(self):
+        self.assertEqual(self.client.post('/title-from-filename', json={'path': 'nope.mp3'}).status_code, 404)
 
 
 if __name__ == '__main__':

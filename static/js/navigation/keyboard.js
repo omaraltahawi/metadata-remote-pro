@@ -614,6 +614,8 @@
                 '.save-image-btn',
                 '.apply-folder-btn',
                 '.delete-art-btn',
+                'title-from-filename-file',
+                'title-from-filename-folder',
                 'title',
                 'artist', 
                 'album',

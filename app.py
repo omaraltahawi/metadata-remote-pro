@@ -1110,13 +1110,17 @@ def get_library_names():
     """Artist / album artist names used in the library, most used first"""
     return jsonify({'names': [name for name, _ in library_names.names().most_common()]})
 
-def surah_track_plan(folder):
-    """For each audio file in `folder`: the surah its filename (or title) names, and its current track."""
-    names = sorted(
+def _audio_names(folder):
+    """Names of the audio files directly in `folder`, sorted"""
+    return sorted(
         n for n in os.listdir(folder)
         if n.lower().endswith(AUDIO_EXTENSIONS) and (SHOW_HIDDEN_FILES or not n.startswith('.'))
         and os.path.isfile(os.path.join(folder, n))
     )
+
+def surah_track_plan(folder):
+    """For each audio file in `folder`: the surah its filename (or title) names, and its current track."""
+    names = _audio_names(folder)
     stems = [os.path.splitext(n)[0] for n in names]
     plan = []
     for name, stem in zip(names, stems):
@@ -1176,6 +1180,47 @@ def apply_surah_tracks():
         action = create_batch_metadata_action(folder, 'track', '', changes)
         action.description = (f'Set track numbers from surah names for {len(changes)} files '
                               f'in "{os.path.basename(folder) or "root"}"')
+        history.add_action(action)
+    return jsonify({'status': 'partial' if errors else 'success', 'filesUpdated': len(changes), 'errors': errors})
+
+def title_from_filename(name):
+    """A file's name without its extension or a leading track number ("01 - ", "001 ", "1. ")"""
+    stem = os.path.splitext(name)[0].strip()
+    return re.sub(r'^\d{1,3}(\s*[-–._)]\s*|\s+)', '', stem).strip() or stem
+
+@app.route('/title-from-filename', methods=['POST'])
+def apply_title_from_filename():
+    """Set the title from the filename for one file, or for every audio file directly in a folder"""
+    rel_path = (request.json or {}).get('path', '')
+    try:
+        target = validate_path(os.path.join(MUSIC_DIR, rel_path))
+    except ValueError:
+        return jsonify({'error': 'Invalid path'}), 403
+    if os.path.isdir(target):
+        folder, paths = target, [os.path.join(target, n) for n in _audio_names(target)]
+    elif os.path.isfile(target) and target.lower().endswith(AUDIO_EXTENSIONS):
+        folder, paths = os.path.dirname(target), [target]
+    else:
+        return jsonify({'error': 'File not found'}), 404
+
+    changes, errors = [], []
+    for path in paths:
+        title = title_from_filename(os.path.basename(path))
+        current = read_metadata(path).get('title', '')
+        if current == title:
+            continue
+        try:
+            apply_metadata_to_file(path, {'title': title})
+            changes.append((path, current, title))
+        except Exception as e:
+            errors.append(f"{os.path.basename(path)}: {e}")
+    if changes:
+        action = create_batch_metadata_action(folder, 'title', '', changes)
+        if os.path.isdir(target):
+            action.description = (f'Set titles from filenames for {len(changes)} files '
+                                  f'in "{os.path.basename(folder) or "root"}"')
+        else:
+            action.description = f'Set title of "{os.path.basename(target)}" from its filename'
         history.add_action(action)
     return jsonify({'status': 'partial' if errors else 'success', 'filesUpdated': len(changes), 'errors': errors})
 

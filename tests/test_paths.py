@@ -39,6 +39,7 @@ class PathValidationTest(unittest.TestCase):
             ('/apply-field-to-folder', {'folderPath': '../outside', 'field': 'album', 'value': 'x'}),
             ('/apply-art-to-folder', {'folderPath': '../outside', 'art': 'AAAA'}),
             ('/folder-rule', {'folderPath': '../outside', 'fields': {'album': 'x'}}),
+            ('/title-from-filename', {'path': '../outside'}),
         ]
         for url, body in requests:
             self.assertEqual(client.post(url, json=body).status_code, 403, url)

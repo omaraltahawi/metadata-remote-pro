@@ -245,7 +245,13 @@
         'Apply changes to current file': 'تطبيق التغييرات على هذا الملف',
         'Apply changes to all files in folder': 'تطبيق التغييرات على كل ملفات المجلد',
         'Reset to original content': 'استعادة المحتوى الأصلي',
-        'Cancel and close': 'إلغاء وإغلاق'
+        'Cancel and close': 'إلغاء وإغلاق',
+
+        // Title from filename
+        'Title from filename': 'العنوان من اسم الملف',
+        "Set this file's title from its filename": 'جعل اسم الملف عنوانًا لهذا الملف',
+        "Set every file's title in this folder from its filename": 'جعل اسم كل ملف في هذا المجلد عنوانًا له',
+        'Set the title of every file in this folder from its filename?': 'هل تجعل اسم كل ملف في هذا المجلد عنوانًا له؟'
     };
 
     // Messages with numbers or names in them. Counts go after a colon so no plural forms are needed.
@@ -258,6 +264,7 @@
         [/^Tagged (\d+) file\(s\)$/, 'وُسمت الملفات: $1'],
         [/^Folder rule: (.+)$/, 'قاعدة المجلد: $1'],
         [/^Could not number (\d+) file\(s\):\n([\s\S]*)$/, 'تعذّر ترقيم الملفات: $1\n$2'],
+        [/^Could not set the title of (\d+) file\(s\):\n([\s\S]*)$/, 'تعذّر تعيين عنوان الملفات: $1\n$2'],
         [/^Folder rule could not tag (\d+) file\(s\):\n([\s\S]*)$/, 'تعذّر على قاعدة المجلد وسم الملفات: $1\n$2'],
         [/^Files Affected \((\d+)\)$/, 'الملفات المتأثرة ($1)'],
         [/^Field: (.+)$/, 'الحقل: $1'],

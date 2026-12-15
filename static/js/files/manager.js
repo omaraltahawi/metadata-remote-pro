@@ -61,6 +61,36 @@
 
             this.setupHeaderPanel('files-tracks-btn', 'surah-track-panel', () => this.previewSurahTracks());
             document.getElementById('surah-track-apply').addEventListener('click', () => this.applySurahTracks());
+
+            document.getElementById('title-from-filename-file').addEventListener('click', (e) => this.titleFromFilename(e.currentTarget, false));
+            document.getElementById('title-from-filename-folder').addEventListener('click', (e) => this.titleFromFilename(e.currentTarget, true));
+        },
+
+        /**
+         * Set the title from the filename, for the open file or every file in its folder
+         * (one undoable history entry; files whose title already matches are skipped)
+         */
+        async titleFromFilename(button, wholeFolder) {
+            if (!State.currentFile) return;
+            if (wholeFolder && !confirm(t('Set the title of every file in this folder from its filename?'))) return;
+            const ButtonStatus = window.MetadataRemote.UI.ButtonStatus;
+            const folder = State.currentFile.substring(0, State.currentFile.lastIndexOf('/'));  // '' for the music folder
+            ButtonStatus.showButtonStatus(button, '', 'processing');
+            try {
+                const result = await API.titleFromFilename(wholeFolder ? folder : State.currentFile);
+                if (result.filesUpdated) {
+                    window.MetadataRemote.History.Manager.loadHistory();
+                    // Show the new title (before the status below: loadFile clears all button statuses)
+                    await this.loadFile(State.currentFile, State.selectedListItem);
+                }
+                ButtonStatus.showButtonStatus(button, '', result.errors.length ? 'warning' : 'success', 2000);
+                if (result.errors.length) {
+                    UIUtils.showStatus(`Could not set the title of ${result.errors.length} file(s):\n${result.errors.join('\n')}`, 'error');
+                }
+            } catch (err) {
+                console.error('Error setting title from filename:', err);
+                ButtonStatus.showButtonStatus(button, err.message || 'Error', 'error');
+            }
         },
 
         /**
