@@ -1710,6 +1710,11 @@ input:-webkit-autofill:focus {
     display: flex;
 }
 
+/* The File / Folder buttons for Track #, Disc #, Year (editor.js never marks these .visible) */
+.grouped-apply-item .apply-field-controls {
+    display: flex;
+}
+
 .field-change-indicator {
     min-width: 72px;
     font-size: 13px;
