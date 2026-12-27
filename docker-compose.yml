@@ -20,7 +20,8 @@ services:
       # - MUSICBRAINZ_LOOKUPS=false
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8338/health"]
+      # $$ is compose for a literal $, so the shell in the container reads PORT (gunicorn listens on it)
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:$${PORT:-8338}/health"]
       interval: 30s
       timeout: 10s
       retries: 3
